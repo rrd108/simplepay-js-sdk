@@ -42,6 +42,7 @@ try {
 | `Apple Pay domain must be the registered FQDN` | A `domain` nem érvényes domain név | A regisztrált FQDN-t add át, protokoll és útvonal nélkül |
 | `Missing Apple Pay session` | A `startapplepay` válaszában nincs `applePaySession` | Ellenőrizd a domain regisztrációt a SimplePay felületén |
 | `Invalid transaction id: …` | A `transactionId` nem pozitív egész szám (`doApplePay`, `getTransactionStatus`, `queryTransactions`, `refund`) | A SimplePay által adott azonosítót add át, Apple Pay-nél a `startApplePay` válaszából |
+| `Invalid Apple Pay transaction id` | Böngészőben (`renderApplePayButton`): a te `startApplePay` végpontod válaszában nincs pozitív egész `transactionId` | A `startApplePay` válaszát változtatás nélkül add vissza a böngészőnek |
 | `Missing Apple Pay token` | A token nem érvényes Base64 | A böngészőből kapott tokent változatlanul add át |
 | `Apple Pay authorization failed` | Az `applePayStatus` nem `STATUS_SUCCESS` | A vásárló próbálja újra, vagy másik kártyával |
 | `TimeoutError` | A SimplePay 30 másodpercen belül nem válaszolt | Próbáld újra később |

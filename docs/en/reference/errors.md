@@ -42,6 +42,7 @@ try {
 | `Apple Pay domain must be the registered FQDN` | `domain` is not a valid domain name | Pass the registered FQDN, with no protocol or path |
 | `Missing Apple Pay session` | The `startapplepay` response has no `applePaySession` | Check the domain registration in the SimplePay admin |
 | `Invalid transaction id: …` | `transactionId` is not a positive integer (`doApplePay`, `getTransactionStatus`, `queryTransactions`, `refund`) | Pass the ID SimplePay returned; for Apple Pay, the one from the `startApplePay` response |
+| `Invalid Apple Pay transaction id` | In the browser (`renderApplePayButton`): your `startApplePay` endpoint's response has no positive integer `transactionId` | Return the `startApplePay` response to the browser unchanged |
 | `Missing Apple Pay token` | The token is not valid Base64 | Pass the browser's token unchanged |
 | `Apple Pay authorization failed` | `applePayStatus` is not `STATUS_SUCCESS` | The customer retries, or uses another card |
 | `TimeoutError` | SimplePay did not answer within 30 seconds | Retry later |
