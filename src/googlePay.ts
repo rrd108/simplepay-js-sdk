@@ -1,5 +1,6 @@
 import { GooglePayPaymentData, PaymentConfig, SimplePayGooglePayRequestBody, SimplePayGooglePayResponse } from './types'
-import { resolveRedirectUrl, simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
+import { simplePayRequest, simplepayLogger } from './utils'
+import { urlStartFields } from './paymentStart'
 
 const THREE_DS_CHALLENGE_CODE = '3004'
 
@@ -27,21 +28,11 @@ const startGooglePay = async (paymentData: GooglePayPaymentData, config: Payment
         throw new Error('Google Pay does not support HUF_SZEP')
     }
 
-    const url = resolveRedirectUrl(config.redirectUrl)
-
     const requestBody: SimplePayGooglePayRequestBody = {
+        ...urlStartFields(paymentData, config),
         googlePayToken: paymentData.googlePayToken,
-        total: String(paymentData.total),
         type: 'CIT',
-        orderRef: paymentData.orderRef,
-        url,
-        customerEmail: paymentData.customerEmail,
-        language: paymentData.language || 'HU',
-        timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
-    }
-
-    if (paymentData.invoice) {
-        requestBody.invoice = paymentData.invoice
+        // no threeDSReqAuthMethod: the wallet start has never sent one
     }
 
     // 3004 asks the browser to open the 3DS challenge. It is a signed handoff, not a failed charge.

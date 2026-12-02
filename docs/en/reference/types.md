@@ -125,7 +125,7 @@ interface RecurringPaymentData extends PaymentData {
 ### TokenPaymentData
 
 ```ts
-interface TokenPaymentData extends Omit<PaymentData, 'method' | 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery' | 'timeout'> {
+interface TokenPaymentData extends Omit<PaymentData, 'method' | 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery'> {
   method: 'CARD'
   customer: string
   token: string
@@ -143,6 +143,7 @@ interface GooglePayPaymentData {
   currency?: Currency        // not HUF_SZEP
   language?: Language
   invoice?: PaymentData['invoice']
+  timeout?: Date | string    // default: now + 30 minutes
 }
 ```
 
@@ -157,6 +158,7 @@ interface ApplePayStartData {
   currency?: Currency        // not HUF_SZEP
   language?: Language
   invoice?: PaymentData['invoice']
+  timeout?: Date | string    // default: now + 30 minutes
 }
 ```
 

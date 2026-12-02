@@ -235,7 +235,7 @@ const response = await startGooglePay({
 return response
 ```
 
-Return this JSON to the browser. When `errorCodes` contains `3004` and `redirectUrl` is present, the helper redirects the customer to the 3DS challenge. Any other `errorCodes` value throws. In production, `redirectUrl` must be absolute `https`. `HUF_SZEP` is rejected.
+Return this JSON to the browser. When `errorCodes` contains `3004` and `redirectUrl` is present, the helper redirects the customer to the 3DS challenge. Any other `errorCodes` value throws. In production, `redirectUrl` must be absolute `https`. `HUF_SZEP` is rejected. The optional `timeout` (`Date` or ISO 8601 string) defaults to now + 30 minutes.
 
 After 3DS, SimplePay redirects to the `url` sent in this request. Verify `r` and `s` with `getPaymentResponse`. Confirm payment with the existing IPN handler.
 
@@ -303,7 +303,7 @@ const payment = await doApplePay({
 return payment
 ```
 
-`startApplePay` throws when `domain` is not an FQDN, when `errorCodes` is present, or when `applePaySession.merchantSessionIdentifier` is missing. `doApplePay` accepts only a base64 `applePayToken` and a positive integer `transactionId`. It throws unless `applePayStatus` is `STATUS_SUCCESS`. `HUF_SZEP` is rejected. Confirm payment with the existing IPN handler.
+`startApplePay` takes an optional `timeout` (`Date` or ISO 8601 string, default now + 30 minutes). It throws when `domain` is not an FQDN, when `errorCodes` is present, or when `applePaySession.merchantSessionIdentifier` is missing. `doApplePay` accepts only a base64 `applePayToken` and a positive integer `transactionId`. It throws unless `applePayStatus` is `STATUS_SUCCESS`. `HUF_SZEP` is rejected. Confirm payment with the existing IPN handler.
 
 ## Recurring Payment Flow
 
@@ -389,6 +389,8 @@ const processTokenPayment = async () => {
   }
 }
 ```
+
+`startTokenPayment` also takes an optional `timeout` (`Date` or ISO 8601 string, default now + 30 minutes) and `threeDSReqAuthMethod` (default `'02'`).
 
 ### Step 3: Cancel a Registered Card
 

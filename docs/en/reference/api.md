@@ -79,7 +79,7 @@ Payment with card registration (`POST /start`). The response's `tokens` array is
 startTokenPayment(paymentData: TokenPaymentData, config?: PaymentConfig): Promise<SimplePayTokenResponse>
 ```
 
-Charges a stored token without the customer (`POST /dorecurring`, `type: 'MIT'`). `method` must be `'CARD'`. `config.redirectUrl` overrides `SIMPLEPAY_REDIRECT_URL`.
+Charges a stored token without the customer (`POST /dorecurring`, `type: 'MIT'`). `method` must be `'CARD'`. `config.redirectUrl` overrides `SIMPLEPAY_REDIRECT_URL`. The optional `timeout` (payment deadline, default: now + 30 minutes) works here too.
 
 ### `cancelCard`
 
@@ -145,6 +145,7 @@ startGooglePay(paymentData: GooglePayPaymentData, config?: PaymentConfig): Promi
 
 Google Pay charge (`POST /dogooglepay`, `type: 'CIT'`).
 
+- The optional `timeout` (`Date` or ISO 8601) is the payment deadline, default: now + 30 minutes.
 - `HUF_SZEP` is not supported.
 - Error code `3004` with `redirectUrl` is not thrown: the response is returned and the browser redirects to 3DS.
 - Errors: `Missing Google Pay token`, `Google Pay does not support HUF_SZEP`, `SimplePay API error: …`
@@ -169,7 +170,7 @@ Guide: [Google Pay](../guide/google-pay)
 startApplePay(paymentData: ApplePayStartData): Promise<SimplePayApplePayStartResponse>
 ```
 
-Apple Pay session for merchant validation (`POST /startapplepay`). `domain` is the registered FQDN. The response contains `transactionId` and `applePaySession`.
+Apple Pay session for merchant validation (`POST /startapplepay`). `domain` is the registered FQDN. The response contains `transactionId` and `applePaySession`. The optional `timeout` is the payment deadline (default: now + 30 minutes).
 
 ### `doApplePay`
 

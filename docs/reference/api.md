@@ -79,7 +79,7 @@ Fizetés kártyaregisztrációval (`POST /start`). A válasz `tokens` tömbje a 
 startTokenPayment(paymentData: TokenPaymentData, config?: PaymentConfig): Promise<SimplePayTokenResponse>
 ```
 
-Terhelés tárolt tokennel, a vásárló közreműködése nélkül (`POST /dorecurring`, `type: 'MIT'`). A `method` csak `'CARD'` lehet. A `config.redirectUrl` felülírja a `SIMPLEPAY_REDIRECT_URL`-t.
+Terhelés tárolt tokennel, a vásárló közreműködése nélkül (`POST /dorecurring`, `type: 'MIT'`). A `method` csak `'CARD'` lehet. A `config.redirectUrl` felülírja a `SIMPLEPAY_REDIRECT_URL`-t. Az opcionális `timeout` (fizetési határidő, alapértelmezett: most + 30 perc) itt is használható.
 
 ### `cancelCard`
 
@@ -145,6 +145,7 @@ startGooglePay(paymentData: GooglePayPaymentData, config?: PaymentConfig): Promi
 
 Google Pay terhelés (`POST /dogooglepay`, `type: 'CIT'`).
 
+- Az opcionális `timeout` (`Date` vagy ISO 8601) a fizetési határidő, alapértelmezett: most + 30 perc.
 - `HUF_SZEP` nem támogatott.
 - `3004` hibakód `redirectUrl`-lel nem kivétel: a válasz visszajön, a böngésző átirányít a 3DS oldalra.
 - Hibák: `Missing Google Pay token`, `Google Pay does not support HUF_SZEP`, `SimplePay API error: …`
@@ -169,7 +170,7 @@ Böngészőben megjeleníti a Google Pay gombot, ha a böngésző tud Google Pay
 startApplePay(paymentData: ApplePayStartData): Promise<SimplePayApplePayStartResponse>
 ```
 
-Apple Pay munkamenet a kereskedő validálásához (`POST /startapplepay`). A `domain` a regisztrált FQDN. A válaszban `transactionId` és `applePaySession` van.
+Apple Pay munkamenet a kereskedő validálásához (`POST /startapplepay`). A `domain` a regisztrált FQDN. A válaszban `transactionId` és `applePaySession` van. Az opcionális `timeout` a fizetési határidő (alapértelmezett: most + 30 perc).
 
 ### `doApplePay`
 

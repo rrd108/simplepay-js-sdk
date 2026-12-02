@@ -1,5 +1,6 @@
 import { ApplePayChargeData, ApplePayMerchantSession, ApplePayStartData, SimplePayApplePayChargeRequestBody, SimplePayApplePayChargeResponse, SimplePayApplePayStartRequestBody, SimplePayApplePayStartResponse } from './types'
-import { simplePayRequest, simplepayLogger, toISO8601DateString, toTransactionId } from './utils'
+import { simplePayRequest, simplepayLogger, toTransactionId } from './utils'
+import { startFields } from './paymentStart'
 
 const MAX_APPLE_PAY_TOKEN_LENGTH = 100_000
 const APPLE_PAY_SUCCESS = 'STATUS_SUCCESS'
@@ -41,16 +42,9 @@ const startApplePay = async (paymentData: ApplePayStartData) => {
     }
 
     const requestBody: SimplePayApplePayStartRequestBody = {
-        orderRef: paymentData.orderRef,
+        ...startFields(paymentData),
         domain: paymentData.domain,
-        total: String(paymentData.total),
-        customerEmail: paymentData.customerEmail,
-        language: paymentData.language || 'HU',
-        timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
-    }
-
-    if (paymentData.invoice) {
-        requestBody.invoice = paymentData.invoice
+        // no threeDSReqAuthMethod: the wallet start has never sent one
     }
 
     const response = await simplePayRequest<SimplePayApplePayStartResponse>('startapplepay', currency, requestBody)

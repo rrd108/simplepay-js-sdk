@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { CURRENCIES, Currency, ISO8601DateString, PaymentData, SimplePayAPIResult, SimplePayMerchantFields, SimplePayResult, SimplePayUrls, StartPaymentConfig, WireCurrency } from "./types"
+import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayMerchantFields, SimplePayResult, WireCurrency } from './types'
 
 export const simplepayLogger = (...args: any[]) => {
     if (process.env.SIMPLEPAY_LOGGER !== 'true') {
@@ -68,45 +68,6 @@ export const getSimplePayCredentials = (currency: Currency) => {
 // Abort calls to SimplePay that hang, so requests do not pile up on the merchant server.
 export const REQUEST_TIMEOUT_MS = 30_000
 
-const SANDBOX_REDIRECT_URL = 'http://url.to.redirect'
-
-const isAbsoluteHttpsUrl = (url: string) => {
-    try {
-        return new URL(url).protocol === 'https:'
-    } catch {
-        return false
-    }
-}
-
-// In production the return url must be set and absolute https; the sandbox keeps a placeholder fallback.
-export const resolveRedirectUrl = (redirectUrl?: string) => {
-    const url = redirectUrl || process.env.SIMPLEPAY_REDIRECT_URL
-    if (process.env.SIMPLEPAY_PRODUCTION !== 'true') {
-        return url || SANDBOX_REDIRECT_URL
-    }
-
-    if (!url || !isAbsoluteHttpsUrl(url)) {
-        throw new Error('SimplePay return url must be absolute https in production')
-    }
-
-    return url
-}
-
-// The return url part of a /start body: the urls object when given, otherwise the single url.
-export const resolveReturnUrls = (config: StartPaymentConfig): { url: string } | { urls: SimplePayUrls } => {
-    if (!config.urls) {
-        return { url: resolveRedirectUrl(config.redirectUrl) }
-    }
-
-    const { success, fail, cancel, timeout } = config.urls
-    const urls = { success, fail, cancel, timeout }
-    if (process.env.SIMPLEPAY_PRODUCTION === 'true' && !Object.values(urls).every(url => typeof url === 'string' && isAbsoluteHttpsUrl(url))) {
-        throw new Error('SimplePay return urls must be absolute https in production')
-    }
-
-    return { urls }
-}
-
 // escaping slashes for the request body to prevent strange SimplePay API errors (eg Missing Signature)
 export const prepareRequestBody = (body: any) =>
     JSON.stringify(body).replace(/\//g, '\\/')
@@ -147,27 +108,6 @@ export const toTransactionId = (value: string | number) => {
 }
 
 export const toISO8601DateString = (date: Date): ISO8601DateString => date.toISOString().replace(/\.\d{3}Z$/, '+00:00')
-
-const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
-
-// The /start timeout: the caller's date, or 30 minutes from now.
-export const resolveTimeout = (timeout?: Date | ISO8601DateString): ISO8601DateString => {
-    if (timeout === undefined) {
-        return toISO8601DateString(new Date(Date.now() + DEFAULT_TIMEOUT_MS))
-    }
-
-    return timeout instanceof Date ? toISO8601DateString(timeout) : timeout
-}
-
-const ORDER_DATA_FIELDS = ['items', 'shippingCost', 'discount', 'delivery', 'customer', 'extra', 'maySelectEmail', 'maySelectInvoice', 'maySelectDelivery'] as const
-
-// The optional /start order fields the caller set, so unset ones stay out of the request body.
-export const pickOrderData = (paymentData: PaymentData) =>
-    Object.fromEntries(
-        ORDER_DATA_FIELDS
-            .filter(field => paymentData[field] !== undefined)
-            .map(field => [field, paymentData[field]]),
-    ) as Pick<PaymentData, typeof ORDER_DATA_FIELDS[number]>
 
 export const getCurrencyFromMerchantId = (merchantId: string) => {
     const currency = Object.entries(process.env)

@@ -1,31 +1,28 @@
 import { PaymentConfig, StartPaymentConfig, SimplePayRecurringRequestBody, RecurringPaymentData, TokenPaymentData, SimplePayTokenRequestBody, SimplePayCancelCardRequestBody, Currency, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse } from './types'
-import { simplepayLogger, toISO8601DateString, simplePayRequest, resolveRedirectUrl, resolveReturnUrls, resolveTimeout, pickOrderData } from './utils'
+import { simplepayLogger, toISO8601DateString, simplePayRequest } from './utils'
+import { pageStartFields, urlStartFields } from './paymentStart'
 
 const INTERVAL_IN_MONTHS = 6
-const DEFAULT_UNTIL = new Date(Date.now() + INTERVAL_IN_MONTHS * 30 * 24 * 60 * 60 * 1000)
 const DEFAULT_MAX_AMOUNT = 12000
 const DEFAULT_TIMES = 3
+
+// Computed per call, so a long-running server does not send a date frozen at import.
+const defaultUntil = () => toISO8601DateString(new Date(Date.now() + INTERVAL_IN_MONTHS * 30 * 24 * 60 * 60 * 1000))
 
 const startRecurringPayment = async (paymentData: RecurringPaymentData, config: StartPaymentConfig = {}) => {
     simplepayLogger({ function: 'SimplePay/startRecurringPayment', orderRef: paymentData.orderRef })
     const currency = paymentData.currency || 'HUF'
 
     const requestBody: SimplePayRecurringRequestBody = {
-        orderRef: paymentData.orderRef,
+        ...pageStartFields(paymentData, config),
+        // required for card registration, so stated even though order data carries it too
         customer: paymentData.customer,
-        customerEmail: paymentData.customerEmail,
-        language: paymentData.language || 'HU',
         methods: ['CARD'],
         recurring: {
             times: paymentData.recurring.times || DEFAULT_TIMES,
-            until: paymentData.recurring.until || toISO8601DateString(DEFAULT_UNTIL),
+            until: paymentData.recurring.until || defaultUntil(),
             maxAmount: paymentData.recurring.maxAmount || DEFAULT_MAX_AMOUNT
         },
-        total: String(paymentData.total),
-        timeout: resolveTimeout(paymentData.timeout),
-        ...resolveReturnUrls(config),
-        invoice: paymentData.invoice,
-        ...pickOrderData(paymentData),
         threeDSReqAuthMethod: paymentData.threeDSReqAuthMethod || '02',
     }
 
@@ -37,18 +34,12 @@ const startTokenPayment = async (paymentData: TokenPaymentData, config: PaymentC
     const currency = paymentData.currency || 'HUF'
 
     const requestBody: SimplePayTokenRequestBody = {
-        orderRef: paymentData.orderRef,
+        ...urlStartFields(paymentData, config),
         customer: paymentData.customer,
-        customerEmail: paymentData.customerEmail,
-        language: paymentData.language || 'HU',
         methods: ['CARD'],
         token: paymentData.token,
         type: 'MIT',
         threeDSReqAuthMethod: paymentData.threeDSReqAuthMethod || '02',
-        total: String(paymentData.total),
-        timeout: resolveTimeout(),
-        url: resolveRedirectUrl(config.redirectUrl),
-        invoice: paymentData.invoice,
     }
 
     return simplePayRequest<SimplePayTokenResponse>('dorecurring', currency, requestBody)

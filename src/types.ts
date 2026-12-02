@@ -53,13 +53,10 @@ export interface InvoiceAddress extends DeliveryAddress {
     fiscalCode?: string
 }
 
-export interface PaymentData {
-    orderRef: string
+export interface PaymentData extends StartData {
     // ignored by SimplePay when items is sent
     total: number | string
-    customerEmail: string
     currency?: Currency
-    language?: Language
     method?: PaymentMethod
     // name or company should be set
     invoice?: InvoiceAddress
@@ -74,8 +71,6 @@ export interface PaymentData {
     maySelectInvoice?: boolean
     // country codes the customer may pick a delivery address in, e.g. ['HU', 'AT']
     maySelectDelivery?: string[]
-    // payment deadline; default: 30 minutes from now
-    timeout?: Date | ISO8601DateString
     threeDSReqAuthMethod?: ThreeDSReqAuthMethod
 }
 
@@ -97,6 +92,17 @@ export interface StartPaymentConfig extends PaymentConfig {
 }
 
 export type ISO8601DateString = string
+
+// The caller's data every payment start reads its shared start fields from.
+export interface StartData {
+    orderRef: string
+    total: number | string
+    customerEmail: string
+    language?: Language
+    // payment deadline; default: 30 minutes from now
+    timeout?: Date | ISO8601DateString
+    invoice?: InvoiceAddress
+}
 export interface Recurring {
     times: number,
     until: ISO8601DateString,
@@ -108,7 +114,7 @@ export interface RecurringPaymentData extends PaymentData {
 }
 
 // Fields only the /start call takes; /dorecurring does not.
-type StartOnlyFields = 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery' | 'timeout'
+type StartOnlyFields = 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery'
 
 export interface TokenPaymentData extends Omit<PaymentData, 'method' | StartOnlyFields> {
     method: 'CARD',
@@ -152,14 +158,9 @@ export interface SimplePayCancelCardRequestBody {
     cardId: string
 }
 
-export interface GooglePayPaymentData {
-    orderRef: string
-    total: number | string
-    customerEmail: string
+export interface GooglePayPaymentData extends StartData {
     googlePayToken: string
     currency?: Currency
-    language?: Language
-    invoice?: PaymentData['invoice']
 }
 
 export interface SimplePayGooglePayRequestBody {
@@ -199,14 +200,9 @@ export interface SimplePayGooglePayResponse {
     errorCodes?: Array<string | number>
 }
 
-export interface ApplePayStartData {
-    orderRef: string
-    total: number | string
-    customerEmail: string
+export interface ApplePayStartData extends StartData {
     domain: string
     currency?: Currency
-    language?: Language
-    invoice?: PaymentData['invoice']
 }
 
 export interface ApplePayChargeData {
