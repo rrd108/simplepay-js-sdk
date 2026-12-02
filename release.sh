@@ -152,7 +152,7 @@ detect_release_type() {
 
 detected_type=$(detect_release_type "${last_tag}..HEAD")
 echo "Commits since ${last_tag}:"
-git log --no-merges --format='  %h %s' "${last_tag}..HEAD"
+git --no-pager log --no-merges --format='  %h %s' "${last_tag}..HEAD"
 
 if [[ -z "$release_type" ]]; then
   if [[ "$detected_type" == "none" ]]; then
