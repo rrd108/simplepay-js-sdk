@@ -1,6 +1,12 @@
 # SimplePay JS SDK
 
+[![Context7](https://img.shields.io/badge/Context7-Indexed-blue)](https://context7.com/rrd108/simplepay-js-sdk)
+
 [Magyar README](README.md)
+
+📖 **Documentation: [simplepay.webmania.cc/en](https://simplepay.webmania.cc/en/)** – guides (IPN, recurring payments, Google Pay, Apple Pay), Nuxt / Next.js / Express recipes, API reference, error codes.
+
+> ⚠️ This is an **unofficial** community SDK. It is not a SimplePay Zrt. product and is not affiliated with it.
 
 A lightweight utility for integrating Hungary's SimplePay payments in Node.js applications.
 
@@ -88,7 +94,7 @@ const response = getPaymentResponse(r, s)
 
 - `responseCode`: `0` on success, or an error code
 - `transactionId`: the transaction id
-- `event`: the event type: `success` | `fail` | `timeout` | `cancel`
+- `event`: the event type: `SUCCESS` | `FAIL` | `TIMEOUT` | `CANCEL`
 - `merchantId`: the merchant id
 - `orderRef`: the order id
 
@@ -104,7 +110,7 @@ import { handleIpnRequest } from 'simplepay-js-sdk'
 // In your IPN endpoint handler (e.g., Express, Next.js, etc.)
 const ipnBody = await request.text() // Get raw body as string (IMPORTANT: use .text(), not JSON.parse())
 const incomingSignature = request.headers.get('Signature')
-const { MERCHANT_KEY } = getSimplePayConfig('HUF') // or your currency
+const MERCHANT_KEY = process.env.SIMPLEPAY_MERCHANT_KEY_HUF // or your currency's key
 
 const { responseBody, signature } = handleIpnRequest(ipnBody, incomingSignature, MERCHANT_KEY)
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "SimplePay JS SDK (unofficial)",
+  "description": "Unofficial Node.js / TypeScript SDK for SimplePay, the Hungarian payment gateway: one-time and recurring payments, IPN, Google Pay and Apple Pay.",
+  "folders": ["docs/en", "skills"],
+  "excludeFolders": ["docs/.vitepress", "docs/public", "node_modules", "dist", "src"],
+  "rules": [
+    "This is an unofficial SDK, not affiliated with SimplePay Zrt.",
+    "Read the IPN body as raw text (request.text(), readRawBody, express.text()) and send handleIpnRequest's responseBody back unchanged with the signature in the Signature header.",
+    "getSimplePayConfig is not exported; read keys from process.env.SIMPLEPAY_MERCHANT_KEY_<CURRENCY>.",
+    "getPaymentResponse event values are uppercase: SUCCESS, FAIL, TIMEOUT, CANCEL.",
+    "Fulfil orders from the IPN (status FINISHED), not from the back URL."
+  ]
+}

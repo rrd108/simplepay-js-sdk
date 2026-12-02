@@ -35,6 +35,9 @@
     "types": "tsc --emitDeclarationOnly",
     "test": "vitest --run",
     "test:watch": "vitest",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
     "release": "bash ./release.sh $@",
     "generate-signature": "node tools/generate-signature.js"
   },
@@ -52,6 +55,8 @@
     "typescript": "~7.0.0",
     "vite": "^8.0.0",
     "vite-plugin-dts": "^5.0.0",
+    "vitepress": "1.6.4",
+    "vitepress-plugin-llms": "1.15.0",
     "vitest": "^5.0.0"
   },
   "engines": {

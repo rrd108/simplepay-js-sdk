@@ -7,3 +7,5 @@ node_modules/
 .env.*
 !.env.example
 .npmrc
+docs/.vitepress/dist/
+docs/.vitepress/cache/

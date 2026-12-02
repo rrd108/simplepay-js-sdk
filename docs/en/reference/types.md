@@ -1,0 +1,300 @@
+---
+title: 'Types – simplepay-js-sdk TypeScript types'
+description: 'simplepay-js-sdk TypeScript types from the source: PaymentData, RecurringPaymentData, TokenPaymentData, SimplePayResponse, SimplePayResult, SimplePayIPNResponse, Google Pay and Apple Pay types.'
+---
+
+# Types
+
+`simplepay-js-sdk` exports these types:
+
+```ts
+import type {
+  Currency, Language, PaymentMethod,
+  GooglePayPaymentData, SimplePayGooglePayResponse,
+  ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
+  SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
+  SimplePayResult, SimplePayIPNResponse,
+} from 'simplepay-js-sdk'
+```
+
+The input types (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`, `PaymentConfig`) are not exported from the package root, but you can derive them from the function parameters:
+
+```ts
+import { startPayment } from 'simplepay-js-sdk'
+type PaymentData = Parameters<typeof startPayment>[0]
+```
+
+## Basic types
+
+```ts
+type Currency = 'HUF' | 'HUF_SZEP' | 'EUR' | 'USD'
+type PaymentMethod = 'CARD' | 'WIRE'
+type Language = 'AR' | 'BG' | 'CS' | 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'HR' | 'HU' | 'PL' | 'RO' | 'RU' | 'SK' | 'TR' | 'ZH'
+```
+
+## Input
+
+### PaymentData
+
+```ts
+interface PaymentData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  currency?: Currency        // default: 'HUF'
+  language?: Language        // default: 'HU'
+  method?: PaymentMethod     // default: 'CARD'
+  invoice?: {
+    name: string
+    country: string
+    state: string
+    city: string
+    zip: string
+    address: string
+    address2?: string
+    phone?: string
+  }
+}
+```
+
+### PaymentConfig
+
+```ts
+interface PaymentConfig {
+  redirectUrl?: string
+}
+```
+
+### RecurringPaymentData
+
+```ts
+interface RecurringPaymentData extends PaymentData {
+  customer: string
+  recurring: {
+    times: number
+    until: string      // ISO 8601, see toISO8601DateString
+    maxAmount: number
+  }
+}
+```
+
+### TokenPaymentData
+
+```ts
+interface TokenPaymentData extends Omit<PaymentData, 'method'> {
+  method: 'CARD'
+  customer: string
+  token: string
+}
+```
+
+### GooglePayPaymentData
+
+```ts
+interface GooglePayPaymentData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  googlePayToken: string     // Base64, unchanged from the browser
+  currency?: Currency        // not HUF_SZEP
+  language?: Language
+  invoice?: PaymentData['invoice']
+}
+```
+
+### ApplePayStartData
+
+```ts
+interface ApplePayStartData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  domain: string             // the registered FQDN
+  currency?: Currency        // not HUF_SZEP
+  language?: Language
+  invoice?: PaymentData['invoice']
+}
+```
+
+### ApplePayChargeData
+
+```ts
+interface ApplePayChargeData {
+  transactionId: string | number
+  applePayToken: string      // Base64
+  currency?: Currency
+}
+```
+
+## Responses
+
+### SimplePayResponse
+
+Returned by `startPayment`.
+
+```ts
+interface SimplePayResponse {
+  salt: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: string
+  timeout: string
+  total: string
+  paymentUrl: string
+  errorCodes?: string[]
+}
+```
+
+### SimplePayRecurringResponse
+
+```ts
+interface SimplePayRecurringResponse extends SimplePayResponse {
+  tokens: string[]
+}
+```
+
+### SimplePayTokenResponse
+
+```ts
+type SimplePayTokenResponse = Omit<SimplePayResponse, 'paymentUrl' | 'timeout'>
+```
+
+### SimplePayCancelCardResponse
+
+```ts
+interface SimplePayCancelCardResponse {
+  salt: string
+  merchant: string
+  cardId: string
+  status: 'DISABLED'
+  expiry: string
+}
+```
+
+### SimplePayResult
+
+Returned by `getPaymentResponse`.
+
+```ts
+interface SimplePayResult {
+  responseCode: number
+  transactionId: string
+  event: 'SUCCESS' | 'FAIL' | 'TIMEOUT' | 'CANCEL'
+  merchantId: string
+  orderRef: string
+  tokens?: string[]
+}
+```
+
+### SimplePayIPNResponse
+
+The shape of an IPN body (`handleIpnRequest` adds `receiveDate`).
+
+```ts
+interface SimplePayIPNResponse {
+  salt: string
+  orderRef: string
+  method: string
+  merchant: string
+  finishDate: string
+  paymentDate: string
+  transactionId: number
+  status: 'FINISHED' | 'AUTHORIZED' | 'NOTAUTHORIZED' | 'REVERSED' | 'CANCELLED' | 'TIMEOUT'
+  receiveDate: string
+  expiry?: string      // card registration only
+  cardMask?: string    // card registration only
+}
+```
+
+### SimplePayGooglePayResponse
+
+```ts
+interface SimplePayGooglePayResponse {
+  salt?: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: string | number
+  total: string | number
+  timeout?: string
+  paymentUrl?: string
+  redirectUrl?: string                 // on 3DS
+  errorCodes?: Array<string | number>  // on 3DS ['3004']
+}
+```
+
+### SimplePayApplePayStartResponse
+
+```ts
+interface SimplePayApplePayStartResponse {
+  salt?: string
+  merchant: string
+  orderRef?: string
+  currency?: Currency
+  transactionId: string | number
+  total?: string | number
+  timeout?: string
+  applePaySession?: ApplePayMerchantSession  // merchantSessionIdentifier, nonce, signature …
+  errorCodes?: Array<string | number>
+}
+```
+
+### SimplePayApplePayChargeResponse
+
+```ts
+interface SimplePayApplePayChargeResponse {
+  salt?: string
+  merchant: string
+  orderRef?: string
+  currency?: Currency
+  transactionId: string | number
+  total?: string | number
+  applePayStatus?: string   // 'STATUS_SUCCESS'
+  errorCodes?: Array<string | number>
+}
+```
+
+## Browser config
+
+### GooglePayButtonConfig
+
+`simplepay-js-sdk/google-pay`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `container` | `HTMLElement \| string` | yes | Where the button goes |
+| `merchantId` | `string` | yes | Google merchant ID |
+| `merchantName` | `string` | yes | Display name |
+| `environment` | `'TEST' \| 'PRODUCTION'` | yes | Google Pay environment |
+| `gatewayMerchantId` | `string` | yes | SimplePay merchant ID |
+| `authorizationEndpoint` | `string` | yes | Your server endpoint |
+| `currency` | `string` | yes | Currency |
+| `total` | `string` | yes | Displayed amount |
+| `orderRef` | `string` | yes | Order reference |
+| `countryCode` | `string` | no | Default: `HU` |
+| `allowedCardNetworks` | `('VISA' \| 'MASTERCARD' \| 'AMEX')[]` | no | Default: all |
+| `onResult` | `(response: unknown) => void` | no | Your server's response |
+| `onError` | `(error: unknown) => void` | no | Error |
+
+### ApplePayButtonConfig
+
+`simplepay-js-sdk/apple-pay`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `container` | `HTMLElement \| string` | yes | Where the button goes |
+| `merchantIdentifier` | `string` | yes | Apple Pay merchant identifier |
+| `merchantName` | `string` | yes | Display name |
+| `validationEndpoint` | `string` | yes | Endpoint that calls `startApplePay` |
+| `authorizationEndpoint` | `string` | yes | Endpoint that calls `doApplePay` |
+| `currency` | `string` | yes | 3-letter currency code |
+| `total` | `string` | yes | Positive amount, at most 2 decimals |
+| `orderRef` | `string` | yes | Order reference |
+| `countryCode` | `string` | no | Default: `HU` |
+| `locale` | `string` | no | Default: `hu-HU` |
+| `buttonStyle` | `'black' \| 'white' \| 'white-outline'` | no | Default: `black` |
+| `buttonType` | `'plain' \| 'buy' \| 'pay' \| 'check-out' \| 'book' \| 'donate' \| 'subscribe'` | no | Default: `plain` |
+| `supportedNetworks` | `('visa' \| 'masterCard' \| 'amex' \| 'discover')[]` | no | Default: all |
+| `onResult` | `(response: unknown) => void` | no | Successful charge |
+| `onError` | `(error: unknown) => void` | no | Error |

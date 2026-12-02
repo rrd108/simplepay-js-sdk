@@ -1,0 +1,300 @@
+---
+title: 'Típusok – simplepay-js-sdk TypeScript típusai'
+description: 'A simplepay-js-sdk TypeScript típusai a forráskód alapján: PaymentData, RecurringPaymentData, TokenPaymentData, SimplePayResponse, SimplePayResult, SimplePayIPNResponse, Google Pay és Apple Pay típusok.'
+---
+
+# Típusok
+
+A `simplepay-js-sdk` ezeket a típusokat exportálja:
+
+```ts
+import type {
+  Currency, Language, PaymentMethod,
+  GooglePayPaymentData, SimplePayGooglePayResponse,
+  ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
+  SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
+  SimplePayResult, SimplePayIPNResponse,
+} from 'simplepay-js-sdk'
+```
+
+A bemeneti típusok (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`, `PaymentConfig`) a csomag gyökeréből nem exportáltak, de a függvények paramétereiből levezethetők:
+
+```ts
+import { startPayment } from 'simplepay-js-sdk'
+type PaymentData = Parameters<typeof startPayment>[0]
+```
+
+## Alaptípusok
+
+```ts
+type Currency = 'HUF' | 'HUF_SZEP' | 'EUR' | 'USD'
+type PaymentMethod = 'CARD' | 'WIRE'
+type Language = 'AR' | 'BG' | 'CS' | 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'HR' | 'HU' | 'PL' | 'RO' | 'RU' | 'SK' | 'TR' | 'ZH'
+```
+
+## Bemenet
+
+### PaymentData
+
+```ts
+interface PaymentData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  currency?: Currency        // alapértelmezett: 'HUF'
+  language?: Language        // alapértelmezett: 'HU'
+  method?: PaymentMethod     // alapértelmezett: 'CARD'
+  invoice?: {
+    name: string
+    country: string
+    state: string
+    city: string
+    zip: string
+    address: string
+    address2?: string
+    phone?: string
+  }
+}
+```
+
+### PaymentConfig
+
+```ts
+interface PaymentConfig {
+  redirectUrl?: string
+}
+```
+
+### RecurringPaymentData
+
+```ts
+interface RecurringPaymentData extends PaymentData {
+  customer: string
+  recurring: {
+    times: number
+    until: string      // ISO 8601, lásd toISO8601DateString
+    maxAmount: number
+  }
+}
+```
+
+### TokenPaymentData
+
+```ts
+interface TokenPaymentData extends Omit<PaymentData, 'method'> {
+  method: 'CARD'
+  customer: string
+  token: string
+}
+```
+
+### GooglePayPaymentData
+
+```ts
+interface GooglePayPaymentData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  googlePayToken: string     // Base64, a böngészőből változatlanul
+  currency?: Currency        // HUF_SZEP nem
+  language?: Language
+  invoice?: PaymentData['invoice']
+}
+```
+
+### ApplePayStartData
+
+```ts
+interface ApplePayStartData {
+  orderRef: string
+  total: number | string
+  customerEmail: string
+  domain: string             // a regisztrált FQDN
+  currency?: Currency        // HUF_SZEP nem
+  language?: Language
+  invoice?: PaymentData['invoice']
+}
+```
+
+### ApplePayChargeData
+
+```ts
+interface ApplePayChargeData {
+  transactionId: string | number
+  applePayToken: string      // Base64
+  currency?: Currency
+}
+```
+
+## Válaszok
+
+### SimplePayResponse
+
+A `startPayment` válasza.
+
+```ts
+interface SimplePayResponse {
+  salt: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: string
+  timeout: string
+  total: string
+  paymentUrl: string
+  errorCodes?: string[]
+}
+```
+
+### SimplePayRecurringResponse
+
+```ts
+interface SimplePayRecurringResponse extends SimplePayResponse {
+  tokens: string[]
+}
+```
+
+### SimplePayTokenResponse
+
+```ts
+type SimplePayTokenResponse = Omit<SimplePayResponse, 'paymentUrl' | 'timeout'>
+```
+
+### SimplePayCancelCardResponse
+
+```ts
+interface SimplePayCancelCardResponse {
+  salt: string
+  merchant: string
+  cardId: string
+  status: 'DISABLED'
+  expiry: string
+}
+```
+
+### SimplePayResult
+
+A `getPaymentResponse` eredménye.
+
+```ts
+interface SimplePayResult {
+  responseCode: number
+  transactionId: string
+  event: 'SUCCESS' | 'FAIL' | 'TIMEOUT' | 'CANCEL'
+  merchantId: string
+  orderRef: string
+  tokens?: string[]
+}
+```
+
+### SimplePayIPNResponse
+
+Egy IPN törzsének alakja (a `receiveDate`-et a `handleIpnRequest` adja hozzá).
+
+```ts
+interface SimplePayIPNResponse {
+  salt: string
+  orderRef: string
+  method: string
+  merchant: string
+  finishDate: string
+  paymentDate: string
+  transactionId: number
+  status: 'FINISHED' | 'AUTHORIZED' | 'NOTAUTHORIZED' | 'REVERSED' | 'CANCELLED' | 'TIMEOUT'
+  receiveDate: string
+  expiry?: string      // kártyaregisztrációnál
+  cardMask?: string    // kártyaregisztrációnál
+}
+```
+
+### SimplePayGooglePayResponse
+
+```ts
+interface SimplePayGooglePayResponse {
+  salt?: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: string | number
+  total: string | number
+  timeout?: string
+  paymentUrl?: string
+  redirectUrl?: string                 // 3DS esetén
+  errorCodes?: Array<string | number>  // 3DS esetén ['3004']
+}
+```
+
+### SimplePayApplePayStartResponse
+
+```ts
+interface SimplePayApplePayStartResponse {
+  salt?: string
+  merchant: string
+  orderRef?: string
+  currency?: Currency
+  transactionId: string | number
+  total?: string | number
+  timeout?: string
+  applePaySession?: ApplePayMerchantSession  // merchantSessionIdentifier, nonce, signature …
+  errorCodes?: Array<string | number>
+}
+```
+
+### SimplePayApplePayChargeResponse
+
+```ts
+interface SimplePayApplePayChargeResponse {
+  salt?: string
+  merchant: string
+  orderRef?: string
+  currency?: Currency
+  transactionId: string | number
+  total?: string | number
+  applePayStatus?: string   // 'STATUS_SUCCESS'
+  errorCodes?: Array<string | number>
+}
+```
+
+## Böngészős konfiguráció
+
+### GooglePayButtonConfig
+
+`simplepay-js-sdk/google-pay`
+
+| Mező | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `container` | `HTMLElement \| string` | igen | Ebbe kerül a gomb |
+| `merchantId` | `string` | igen | Google merchant ID |
+| `merchantName` | `string` | igen | Megjelenő név |
+| `environment` | `'TEST' \| 'PRODUCTION'` | igen | Google Pay környezet |
+| `gatewayMerchantId` | `string` | igen | SimplePay merchant ID |
+| `authorizationEndpoint` | `string` | igen | A szervered végpontja |
+| `currency` | `string` | igen | Deviza |
+| `total` | `string` | igen | Megjelenő összeg |
+| `orderRef` | `string` | igen | Rendelésazonosító |
+| `countryCode` | `string` | nem | Alapértelmezett: `HU` |
+| `allowedCardNetworks` | `('VISA' \| 'MASTERCARD' \| 'AMEX')[]` | nem | Alapértelmezett: mind |
+| `onResult` | `(response: unknown) => void` | nem | A szerver válasza |
+| `onError` | `(error: unknown) => void` | nem | Hiba |
+
+### ApplePayButtonConfig
+
+`simplepay-js-sdk/apple-pay`
+
+| Mező | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `container` | `HTMLElement \| string` | igen | Ebbe kerül a gomb |
+| `merchantIdentifier` | `string` | igen | Apple Pay merchant azonosító |
+| `merchantName` | `string` | igen | Megjelenő név |
+| `validationEndpoint` | `string` | igen | `startApplePay`-t hívó végpont |
+| `authorizationEndpoint` | `string` | igen | `doApplePay`-t hívó végpont |
+| `currency` | `string` | igen | 3 betűs devizakód |
+| `total` | `string` | igen | Pozitív összeg, legfeljebb 2 tizedes |
+| `orderRef` | `string` | igen | Rendelésazonosító |
+| `countryCode` | `string` | nem | Alapértelmezett: `HU` |
+| `locale` | `string` | nem | Alapértelmezett: `hu-HU` |
+| `buttonStyle` | `'black' \| 'white' \| 'white-outline'` | nem | Alapértelmezett: `black` |
+| `buttonType` | `'plain' \| 'buy' \| 'pay' \| 'check-out' \| 'book' \| 'donate' \| 'subscribe'` | nem | Alapértelmezett: `plain` |
+| `supportedNetworks` | `('visa' \| 'masterCard' \| 'amex' \| 'discover')[]` | nem | Alapértelmezett: mind |
+| `onResult` | `(response: unknown) => void` | nem | Sikeres terhelés |
+| `onError` | `(error: unknown) => void` | nem | Hiba |
