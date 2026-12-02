@@ -12,7 +12,7 @@ steps:
 
 # Google Pay
 
-With merchant-hosted Google Pay the customer never leaves for SimplePay's payment page: the Google Pay button is on your page, and the payment goes through SimplePay's `doGooglePay` endpoint.
+With merchant-hosted Google Pay the customer never leaves for SimplePay's payment page: the Google Pay button is on your page, and the payment goes through SimplePay's `dogooglepay` endpoint.
 
 Two parts:
 

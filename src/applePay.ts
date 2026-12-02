@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { ApplePayChargeData, ApplePayMerchantSession, ApplePayStartData, SimplePayApplePayChargeRequestBody, SimplePayApplePayChargeResponse, SimplePayApplePayStartRequestBody, SimplePayApplePayStartResponse } from './types'
-import { checkSignature, generateSignature, getSimplePayConfig, prepareRequestBody, REQUEST_TIMEOUT_MS, simplepayLogger, toISO8601DateString } from './utils'
+import { getSimplePayCredentials, simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
 
 const MAX_APPLE_PAY_TOKEN_LENGTH = 100_000
 const APPLE_PAY_SUCCESS = 'STATUS_SUCCESS'
@@ -38,50 +38,6 @@ const isMerchantSession = (session: ApplePayMerchantSession | undefined): sessio
     return typeof session.merchantSessionIdentifier === 'string' && session.merchantSessionIdentifier.length > 0
 }
 
-const makeApplePayRequest = async <TResponse extends { errorCodes?: Array<string | number> }>(
-    apiUrl: string,
-    requestBody: SimplePayApplePayStartRequestBody | SimplePayApplePayChargeRequestBody,
-    merchantKey: string,
-    name: 'startApplePay' | 'doApplePay',
-) => {
-    const bodyString = prepareRequestBody(requestBody)
-    const signature = generateSignature(bodyString, merchantKey)
-    simplepayLogger({ function: `SimplePay/${name}`, apiUrl })
-
-    const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Signature': signature,
-        },
-        body: bodyString,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
-
-    const responseSignature = response.headers.get('Signature')
-    const responseText = await response.text()
-
-    if (!responseSignature) {
-        throw new Error('Missing response signature')
-    }
-
-    if (!checkSignature(responseText, responseSignature, merchantKey)) {
-        throw new Error('Invalid response signature')
-    }
-
-    const responseJSON = JSON.parse(responseText) as TResponse
-
-    if (responseJSON.errorCodes?.length) {
-        throw new Error(`SimplePay API error: ${responseJSON.errorCodes}`)
-    }
-
-    if (!response.ok) {
-        throw new Error(`SimplePay API error: ${response.status}`)
-    }
-
-    return responseJSON
-}
-
 const startApplePay = async (paymentData: ApplePayStartData) => {
     simplepayLogger({ function: 'SimplePay/startApplePay', orderRef: paymentData.orderRef })
 
@@ -94,18 +50,15 @@ const startApplePay = async (paymentData: ApplePayStartData) => {
         throw new Error('Apple Pay does not support HUF_SZEP')
     }
 
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_APPLE_PAY_START, SDK_VERSION } = getSimplePayConfig(currency)
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
 
     const requestBody: SimplePayApplePayStartRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         orderRef: paymentData.orderRef,
         currency,
         domain: paymentData.domain,
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         total: String(paymentData.total),
         customerEmail: paymentData.customerEmail,
         language: paymentData.language || 'HU',
@@ -116,12 +69,7 @@ const startApplePay = async (paymentData: ApplePayStartData) => {
         requestBody.invoice = paymentData.invoice
     }
 
-    const response = await makeApplePayRequest<SimplePayApplePayStartResponse>(
-        API_URL_APPLE_PAY_START,
-        requestBody,
-        MERCHANT_KEY,
-        'startApplePay',
-    )
+    const response = await simplePayRequest<SimplePayApplePayStartResponse>('startapplepay', currency, requestBody)
 
     if (!isMerchantSession(response.applePaySession)) {
         throw new Error('Missing Apple Pay session')
@@ -143,26 +91,18 @@ const doApplePay = async (paymentData: ApplePayChargeData) => {
         throw new Error('Apple Pay does not support HUF_SZEP')
     }
 
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_APPLE_PAY_DO, SDK_VERSION } = getSimplePayConfig(currency)
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
 
     const requestBody: SimplePayApplePayChargeRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         transactionId,
         applePayToken: paymentData.applePayToken,
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         currency,
     }
 
-    const response = await makeApplePayRequest<SimplePayApplePayChargeResponse>(
-        API_URL_APPLE_PAY_DO,
-        requestBody,
-        MERCHANT_KEY,
-        'doApplePay',
-    )
+    const response = await simplePayRequest<SimplePayApplePayChargeResponse>('doapplepay', currency, requestBody)
 
     if (response.applePayStatus !== APPLE_PAY_SUCCESS) {
         throw new Error('Apple Pay authorization failed')

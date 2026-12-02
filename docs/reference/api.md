@@ -97,7 +97,7 @@ Regisztrált kártya törlése (`POST /cardcancel`). A `cardId` a kártyaregiszt
 startGooglePay(paymentData: GooglePayPaymentData, config?: PaymentConfig): Promise<SimplePayGooglePayResponse>
 ```
 
-Google Pay terhelés (`POST /doGooglePay`, `type: 'CIT'`).
+Google Pay terhelés (`POST /dogooglepay`, `type: 'CIT'`).
 
 - `HUF_SZEP` nem támogatott.
 - `3004` hibakód `redirectUrl`-lel nem kivétel: a válasz visszajön, a böngésző átirányít a 3DS oldalra.

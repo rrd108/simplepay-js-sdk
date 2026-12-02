@@ -28,6 +28,6 @@ Az SDK minden hívásnál a `process.env`-ből olvas. Más konfigurációs lehet
 | Sandbox | `https://sandbox.simplepay.hu/payment/v2` |
 | Éles | `https://secure.simplepay.hu/payment/v2` |
 
-Az SDK által hívott végpontok: `/start`, `/dorecurring`, `/cardcancel`, `/doGooglePay`, `/startapplepay`, `/doapplepay`.
+Az SDK által hívott végpontok: `/start`, `/dorecurring`, `/cardcancel`, `/dogooglepay`, `/startapplepay`, `/doapplepay`.
 
 Részletek: [Konfiguráció](../guide/configuration).

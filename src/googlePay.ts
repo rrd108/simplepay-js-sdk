@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { GooglePayPaymentData, PaymentConfig, SimplePayGooglePayRequestBody, SimplePayGooglePayResponse } from './types'
-import { checkSignature, generateSignature, getSimplePayConfig, prepareRequestBody, REQUEST_TIMEOUT_MS, resolveRedirectUrl, simplepayLogger, toISO8601DateString } from './utils'
+import { getSimplePayCredentials, resolveRedirectUrl, simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
 
 const THREE_DS_CHALLENGE_CODE = '3004'
 
@@ -16,50 +16,6 @@ const isGooglePayThreeDsChallenge = (response: SimplePayGooglePayResponse) => {
     return response.errorCodes.some((code) => String(code) === THREE_DS_CHALLENGE_CODE)
 }
 
-const makeGooglePayRequest = async (apiUrl: string, requestBody: SimplePayGooglePayRequestBody, merchantKey: string) => {
-    const bodyString = prepareRequestBody(requestBody)
-    const signature = generateSignature(bodyString, merchantKey)
-    simplepayLogger({ function: 'SimplePay/startGooglePay', apiUrl })
-
-    const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Signature': signature,
-        },
-        body: bodyString,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
-
-    const responseSignature = response.headers.get('Signature')
-    const responseText = await response.text()
-
-    if (!responseSignature) {
-        throw new Error('Missing response signature')
-    }
-
-    if (!checkSignature(responseText, responseSignature, merchantKey)) {
-        throw new Error('Invalid response signature')
-    }
-
-    const responseJSON = JSON.parse(responseText) as SimplePayGooglePayResponse
-
-    // 3004 asks the browser to open the 3DS challenge. It is a signed handoff, not a failed charge.
-    if (isGooglePayThreeDsChallenge(responseJSON)) {
-        return responseJSON
-    }
-
-    if (responseJSON.errorCodes?.length) {
-        throw new Error(`SimplePay API error: ${responseJSON.errorCodes}`)
-    }
-
-    if (!response.ok) {
-        throw new Error(`SimplePay API error: ${response.status}`)
-    }
-
-    return responseJSON
-}
-
 const startGooglePay = async (paymentData: GooglePayPaymentData, config: PaymentConfig = {}) => {
     simplepayLogger({ function: 'SimplePay/startGooglePay', orderRef: paymentData.orderRef })
 
@@ -72,18 +28,15 @@ const startGooglePay = async (paymentData: GooglePayPaymentData, config: Payment
         throw new Error('Google Pay does not support HUF_SZEP')
     }
 
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_GOOGLE_PAY, SDK_VERSION } = getSimplePayConfig(currency)
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
 
     const url = resolveRedirectUrl(config.redirectUrl)
 
     const requestBody: SimplePayGooglePayRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         googlePayToken: paymentData.googlePayToken,
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         currency,
         total: String(paymentData.total),
         type: 'CIT',
@@ -98,7 +51,10 @@ const startGooglePay = async (paymentData: GooglePayPaymentData, config: Payment
         requestBody.invoice = paymentData.invoice
     }
 
-    return makeGooglePayRequest(API_URL_GOOGLE_PAY, requestBody, MERCHANT_KEY)
+    // 3004 asks the browser to open the 3DS challenge. It is a signed handoff, not a failed charge.
+    return simplePayRequest<SimplePayGooglePayResponse>('dogooglepay', currency, requestBody, {
+        acceptErrorResponse: isGooglePayThreeDsChallenge,
+    })
 }
 
 export { startGooglePay }

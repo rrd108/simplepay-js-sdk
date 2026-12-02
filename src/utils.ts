@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayCancelCardRequestBody, SimplePayCancelCardResponse, SimplePayRecurringRequestBody, SimplePayRecurringResponse, SimplePayRequestBody, SimplePayResponse, SimplePayResult, SimplePayTokenRequestBody, SimplePayTokenResponse } from "./types"
+import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayResult } from "./types"
 
 export const simplepayLogger = (...args: any[]) => {
     if (process.env.SIMPLEPAY_LOGGER !== 'true') {
@@ -9,35 +9,53 @@ export const simplepayLogger = (...args: any[]) => {
     console.log('👉 ', ...args)
 }
 
+const SIMPLEPAY_API_URL = 'https://secure.simplepay.hu/payment/v2'
+const SIMPLEPAY_SANDBOX_URL = 'https://sandbox.simplepay.hu/payment/v2'
+const SDK_VERSION = 'SimplePay_Rrd_1.1.0'
+
+// Every SimplePay v2 endpoint the SDK calls, spelled as in the official docs.
+export const ENDPOINTS = {
+    start: '/start',
+    dorecurring: '/dorecurring',
+    cardcancel: '/cardcancel',
+    dogooglepay: '/dogooglepay',
+    startapplepay: '/startapplepay',
+    doapplepay: '/doapplepay',
+} as const
+
+export type Endpoint = keyof typeof ENDPOINTS
+
+export const getApiUrl = (endpoint: Endpoint) => {
+    const baseUrl = process.env.SIMPLEPAY_PRODUCTION === 'true' ? SIMPLEPAY_API_URL : SIMPLEPAY_SANDBOX_URL
+    return baseUrl + ENDPOINTS[endpoint]
+}
+
 export const getSimplePayConfig = (currency: Currency) => {
     if (!CURRENCIES.includes(currency)) {
         throw new Error(`Unsupported currency: ${currency}`)
     }
 
-    const SIMPLEPAY_API_URL = 'https://secure.simplepay.hu/payment/v2'
-    const SIMPLEPAY_SANDBOX_URL = 'https://sandbox.simplepay.hu/payment/v2'
-    const SDK_VERSION = 'SimplePay_Rrd_1.1.0'
-    const MERCHANT_KEY = process.env[`SIMPLEPAY_MERCHANT_KEY_${currency}`]
-    const MERCHANT_ID = process.env[`SIMPLEPAY_MERCHANT_ID_${currency}`]
-
-    const API_URL = process.env.SIMPLEPAY_PRODUCTION === 'true' ? SIMPLEPAY_API_URL : SIMPLEPAY_SANDBOX_URL
-    const API_URL_PAYMENT = API_URL + '/start'
-    const API_URL_RECURRING = API_URL + '/dorecurring'
-    const API_URL_CARD_CANCEL = API_URL + '/cardcancel'
-    const API_URL_GOOGLE_PAY = API_URL + '/doGooglePay'
-    const API_URL_APPLE_PAY_START = API_URL + '/startapplepay'
-    const API_URL_APPLE_PAY_DO = API_URL + '/doapplepay'
     return {
-        MERCHANT_KEY,
-        MERCHANT_ID,
-        API_URL_PAYMENT,
-        API_URL_RECURRING,
-        API_URL_CARD_CANCEL,
-        API_URL_GOOGLE_PAY,
-        API_URL_APPLE_PAY_START,
-        API_URL_APPLE_PAY_DO,
+        MERCHANT_KEY: process.env[`SIMPLEPAY_MERCHANT_KEY_${currency}`],
+        MERCHANT_ID: process.env[`SIMPLEPAY_MERCHANT_ID_${currency}`],
+        API_URL_PAYMENT: getApiUrl('start'),
+        API_URL_RECURRING: getApiUrl('dorecurring'),
+        API_URL_CARD_CANCEL: getApiUrl('cardcancel'),
+        API_URL_GOOGLE_PAY: getApiUrl('dogooglepay'),
+        API_URL_APPLE_PAY_START: getApiUrl('startapplepay'),
+        API_URL_APPLE_PAY_DO: getApiUrl('doapplepay'),
         SDK_VERSION
     }
+}
+
+// Merchant id and key for a currency, or an error when either is not configured.
+export const getSimplePayCredentials = (currency: Currency) => {
+    const { MERCHANT_KEY, MERCHANT_ID } = getSimplePayConfig(currency)
+    if (!MERCHANT_KEY || !MERCHANT_ID) {
+        throw new Error(`Missing SimplePay configuration for ${currency}`)
+    }
+
+    return { merchantKey: MERCHANT_KEY, merchantId: MERCHANT_ID, sdkVersion: SDK_VERSION }
 }
 
 // Abort calls to SimplePay that hang, so requests do not pile up on the merchant server.
@@ -111,66 +129,80 @@ export const getCurrencyFromMerchantId = (merchantId: string) => {
     return currency
 }
 
-export const makeSimplePayRequest = async (apiUrl: string, requestBody: SimplePayRequestBody, merchantKey: string) => {
-    return makeRequest(apiUrl, requestBody, merchantKey, 'oneTime') as Promise<SimplePayResponse>
+export interface SimplePayErrorResponse {
+    errorCodes?: Array<string | number>
 }
 
-export const makeSimplePayRecurringRequest = async (apiUrl: string, requestBody: SimplePayRecurringRequestBody, merchantKey: string) => {
-    return makeRequest(apiUrl, requestBody, merchantKey, 'recurring') as Promise<SimplePayRecurringResponse>
+export interface SimplePayRequestOptions<TResponse> {
+    // Return true to hand a signed response that carries errorCodes back to the caller instead of throwing.
+    acceptErrorResponse?: (response: TResponse) => boolean
 }
 
-export const makeSimplePayTokenRequest = async (apiUrl: string, requestBody: SimplePayTokenRequestBody, merchantKey: string) => {
-    return makeRequest(apiUrl, requestBody, merchantKey, 'token') as Promise<SimplePayTokenResponse>
-}
-
-export const makeSimplePayCancelCardRequest = async (apiUrl: string, requestBody: SimplePayCancelCardRequestBody, merchantKey: string) => {
-    return makeRequest(apiUrl, requestBody, merchantKey, 'cancelCard') as Promise<SimplePayCancelCardResponse>
-}
-
-const makeRequest = async (apiUrl: string, requestBody: SimplePayRequestBody | SimplePayRecurringRequestBody | SimplePayTokenRequestBody | SimplePayCancelCardRequestBody, merchantKey: string, type: 'oneTime' | 'recurring' | 'token' | 'cancelCard') => {
+/**
+ * Sends a signed request to a SimplePay v2 endpoint and returns the verified response.
+ *
+ * The merchant key comes from the currency. The response must carry a valid signature;
+ * a signed response with errorCodes throws unless `acceptErrorResponse` accepts it.
+ */
+export const simplePayRequest = async <TResponse extends object, TRequest extends object = object>(
+    endpoint: Endpoint,
+    currency: Currency,
+    requestBody: TRequest,
+    options: SimplePayRequestOptions<TResponse> = {},
+): Promise<TResponse> => {
+    const { merchantKey } = getSimplePayCredentials(currency)
+    const apiUrl = getApiUrl(endpoint)
     const bodyString = prepareRequestBody(requestBody)
     const signature = generateSignature(bodyString, merchantKey)
-    simplepayLogger({ function: `SimplePay/makeRequest/${type}`, apiUrl, orderRef: (requestBody as { orderRef?: string }).orderRef })
+    const logName = `SimplePay/request/${endpoint}`
+    simplepayLogger({ function: logName, apiUrl, orderRef: (requestBody as { orderRef?: string }).orderRef })
 
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Signature': signature,
-            },
-            body: bodyString,
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        })
+    const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Signature': signature,
+        },
+        body: bodyString,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
 
-        simplepayLogger({ function: `SimplePay/makeRequest/${type}`, status: response.status })
+    simplepayLogger({ function: logName, status: response.status })
 
-        if (!response.ok) {
-            throw new Error(`SimplePay API error: ${response.status}`)
-        }
+    const responseSignature = response.headers.get('Signature')
+    const responseText = await response.text()
+    const isSigned = !!responseSignature && checkSignature(responseText, responseSignature, merchantKey)
 
-        const responseSignature = response.headers.get('Signature')
-        if (!responseSignature) {
-            throw new Error('Missing response signature')
-        }
-
-        const responseText = await response.text()
-        if (!checkSignature(responseText, responseSignature, merchantKey)) {
-            throw new Error('Invalid response signature')
-        }
-
-        const responseJSON = JSON.parse(responseText) as { errorCodes?: string[] }
-        simplepayLogger({ function: `SimplePay/makeRequest/${type}`, errorCodes: responseJSON.errorCodes })
-
-        if (responseJSON.errorCodes) {
-            throw new Error(`SimplePay API error: ${responseJSON.errorCodes}`)
-        }
-
-        return responseJSON
-
-    } catch (error) {
-        throw error
+    // Nothing in an unsigned body can be trusted, so a failed HTTP status is all we can report.
+    if (!isSigned && !response.ok) {
+        throw new Error(`SimplePay API error: ${response.status}`)
     }
+
+    if (!responseSignature) {
+        throw new Error('Missing response signature')
+    }
+
+    if (!isSigned) {
+        throw new Error('Invalid response signature')
+    }
+
+    const responseJSON = JSON.parse(responseText) as TResponse
+    const { errorCodes } = responseJSON as SimplePayErrorResponse
+    simplepayLogger({ function: logName, errorCodes })
+
+    if (errorCodes?.length) {
+        if (options.acceptErrorResponse?.(responseJSON)) {
+            return responseJSON
+        }
+
+        throw new Error(`SimplePay API error: ${errorCodes}`)
+    }
+
+    if (!response.ok) {
+        throw new Error(`SimplePay API error: ${response.status}`)
+    }
+
+    return responseJSON
 }
 
 export const getPaymentResponse = (r: string, signature: string) => {

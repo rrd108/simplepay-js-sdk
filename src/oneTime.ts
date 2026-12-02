@@ -1,25 +1,21 @@
 import crypto from 'crypto'
-import { Currency, PaymentConfig, PaymentData, SimplePayRequestBody } from './types'
-import { simplepayLogger, getSimplePayConfig, toISO8601DateString, makeSimplePayRequest, resolveRedirectUrl } from './utils'
+import { Currency, PaymentConfig, PaymentData, SimplePayRequestBody, SimplePayResponse } from './types'
+import { simplepayLogger, getSimplePayCredentials, toISO8601DateString, simplePayRequest, resolveRedirectUrl } from './utils'
 
 const startPayment = async (paymentData: PaymentData, config: PaymentConfig = {}) => {
     simplepayLogger({ function: 'SimplePay/startPayment', orderRef: paymentData.orderRef })
     const currency = paymentData.currency || 'HUF'
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_PAYMENT, SDK_VERSION } = getSimplePayConfig(currency)
-    simplepayLogger({ function: 'SimplePay/startPayment', MERCHANT_ID, API_URL_PAYMENT })
-
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
+    simplepayLogger({ function: 'SimplePay/startPayment', merchantId })
 
     const requestBody: SimplePayRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         orderRef: paymentData.orderRef,
         currency: currency.replace('_SZEP', '') as Currency,
         customerEmail: paymentData.customerEmail,
         language: paymentData.language || 'HU',
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         methods: [paymentData.method || 'CARD'],
         total: String(paymentData.total),
         timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
@@ -27,7 +23,7 @@ const startPayment = async (paymentData: PaymentData, config: PaymentConfig = {}
         invoice: paymentData.invoice,
     }
 
-    return makeSimplePayRequest(API_URL_PAYMENT, requestBody, MERCHANT_KEY)
+    return simplePayRequest<SimplePayResponse>('start', currency, requestBody)
 }
 
 export { startPayment }

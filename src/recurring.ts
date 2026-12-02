@@ -1,6 +1,6 @@
 import crypto from 'crypto'
-import { SimplePayRecurringRequestBody, RecurringPaymentData, TokenPaymentData, SimplePayTokenRequestBody, SimplePayCancelCardRequestBody, Currency} from './types'
-import { getSimplePayConfig, simplepayLogger, toISO8601DateString, makeSimplePayTokenRequest, makeSimplePayRecurringRequest, makeSimplePayRequest, makeSimplePayCancelCardRequest, resolveRedirectUrl} from './utils'
+import { SimplePayRecurringRequestBody, RecurringPaymentData, TokenPaymentData, SimplePayTokenRequestBody, SimplePayCancelCardRequestBody, Currency, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse } from './types'
+import { getSimplePayCredentials, simplepayLogger, toISO8601DateString, simplePayRequest, resolveRedirectUrl } from './utils'
 
 const INTERVAL_IN_MONTHS = 6
 const DEFAULT_UNTIL = new Date(Date.now() + INTERVAL_IN_MONTHS * 30 * 24 * 60 * 60 * 1000)
@@ -10,22 +10,18 @@ const DEFAULT_TIMES = 3
 const startRecurringPayment = async (paymentData: RecurringPaymentData) => {
     simplepayLogger({ function: 'SimplePay/startRecurringPayment', orderRef: paymentData.orderRef })
     const currency = paymentData.currency || 'HUF'
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_PAYMENT, SDK_VERSION } = getSimplePayConfig(currency)
-    simplepayLogger({ function: 'SimplePay/startRecurringPayment', MERCHANT_ID, API_URL_PAYMENT })
-
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
+    simplepayLogger({ function: 'SimplePay/startRecurringPayment', merchantId })
 
     const requestBody: SimplePayRecurringRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         orderRef: paymentData.orderRef,
         currency: currency.replace('_SZEP', '') as Currency,
         customer: paymentData.customer,
         customerEmail: paymentData.customerEmail,
         language: paymentData.language || 'HU',
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         methods: ['CARD'],
         recurring: {
             times: paymentData.recurring.times || DEFAULT_TIMES,
@@ -39,28 +35,24 @@ const startRecurringPayment = async (paymentData: RecurringPaymentData) => {
         invoice: paymentData.invoice,
     }
 
-   return makeSimplePayRecurringRequest(API_URL_PAYMENT, requestBody, MERCHANT_KEY)
+    return simplePayRequest<SimplePayRecurringResponse>('start', currency, requestBody)
 }
 
 const startTokenPayment = async (paymentData: TokenPaymentData) => {
     simplepayLogger({ function: 'SimplePay/startTokenPayment', orderRef: paymentData.orderRef })
     const currency = paymentData.currency || 'HUF'
-    const { MERCHANT_KEY, MERCHANT_ID, API_URL_RECURRING, SDK_VERSION } = getSimplePayConfig(currency)
-    simplepayLogger({ function: 'SimplePay/startTokenPayment', MERCHANT_ID, API_URL_RECURRING })
-
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for ${currency}`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
+    simplepayLogger({ function: 'SimplePay/startTokenPayment', merchantId })
 
     const requestBody: SimplePayTokenRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
-        merchant: MERCHANT_ID,
+        merchant: merchantId,
         orderRef: paymentData.orderRef,
         currency: currency.replace('_SZEP', '') as Currency,
         customer: paymentData.customer,
         customerEmail: paymentData.customerEmail,
         language: paymentData.language || 'HU',
-        sdkVersion: SDK_VERSION,
+        sdkVersion,
         methods: ['CARD'],
         token: paymentData.token,
         type: 'MIT',
@@ -71,24 +63,20 @@ const startTokenPayment = async (paymentData: TokenPaymentData) => {
         invoice: paymentData.invoice,
     }
 
-  return makeSimplePayTokenRequest(API_URL_RECURRING, requestBody, MERCHANT_KEY)
+    return simplePayRequest<SimplePayTokenResponse>('dorecurring', currency, requestBody)
 }
 
 const cancelCard = async (cardId: string) => {
     simplepayLogger({ function: 'SimplePay/cancelCard', cardId })
-    const {API_URL_CARD_CANCEL, MERCHANT_KEY, MERCHANT_ID, SDK_VERSION} = getSimplePayConfig('HUF')
-
-    if (!MERCHANT_KEY || !MERCHANT_ID) {
-        throw new Error(`Missing SimplePay configuration for HUF`)
-    }
+    const { merchantId, sdkVersion } = getSimplePayCredentials('HUF')
 
     const requestBody: SimplePayCancelCardRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
         cardId,
-        merchant: MERCHANT_ID,
-        sdkVersion: SDK_VERSION,
+        merchant: merchantId,
+        sdkVersion,
     }
-    return makeSimplePayCancelCardRequest(API_URL_CARD_CANCEL, requestBody, MERCHANT_KEY)
+    return simplePayRequest<SimplePayCancelCardResponse>('cardcancel', 'HUF', requestBody)
 }
 
-export { startRecurringPayment, startTokenPayment , cancelCard}
+export { startRecurringPayment, startTokenPayment, cancelCard }

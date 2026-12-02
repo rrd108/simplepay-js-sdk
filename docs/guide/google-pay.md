@@ -12,7 +12,7 @@ steps:
 
 # Google Pay
 
-A kereskedői oldali Google Pay-nél a vásárló nem megy át a SimplePay fizetési oldalára: a Google Pay gomb a te oldaladon jelenik meg, a fizetés a SimplePay `doGooglePay` végpontján megy át.
+A kereskedői oldali Google Pay-nél a vásárló nem megy át a SimplePay fizetési oldalára: a Google Pay gomb a te oldaladon jelenik meg, a fizetés a SimplePay `dogooglepay` végpontján megy át.
 
 Két rész kell hozzá:
 

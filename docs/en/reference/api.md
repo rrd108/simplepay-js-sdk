@@ -97,7 +97,7 @@ Guide: [Recurring payments](../guide/recurring-payments)
 startGooglePay(paymentData: GooglePayPaymentData, config?: PaymentConfig): Promise<SimplePayGooglePayResponse>
 ```
 
-Google Pay charge (`POST /doGooglePay`, `type: 'CIT'`).
+Google Pay charge (`POST /dogooglepay`, `type: 'CIT'`).
 
 - `HUF_SZEP` is not supported.
 - Error code `3004` with `redirectUrl` is not thrown: the response is returned and the browser redirects to 3DS.

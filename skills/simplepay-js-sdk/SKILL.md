@@ -171,7 +171,7 @@ const handleIpn = async (request: Request) => {
 
 ## Google Pay
 
-Merchant-hosted Google Pay is a browser button plus `startGooglePay`, which calls `/payment/v2/doGooglePay`. It is separate from `startPayment` with `method: 'CARD'`. Fulfil the order from the IPN. A browser return with `r` and `s` happens only after a 3DS challenge.
+Merchant-hosted Google Pay is a browser button plus `startGooglePay`, which calls `/payment/v2/dogooglepay`. It is separate from `startPayment` with `method: 'CARD'`. Fulfil the order from the IPN. A browser return with `r` and `s` happens only after a 3DS challenge.
 
 The charged amount, currency, email, and return URL come from the merchant server. The Google Pay sheet amount is display-only.
 

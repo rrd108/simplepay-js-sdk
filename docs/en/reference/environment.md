@@ -28,6 +28,6 @@ The SDK reads `process.env` on every call. There is no other configuration.
 | Sandbox | `https://sandbox.simplepay.hu/payment/v2` |
 | Production | `https://secure.simplepay.hu/payment/v2` |
 
-Endpoints the SDK calls: `/start`, `/dorecurring`, `/cardcancel`, `/doGooglePay`, `/startapplepay`, `/doapplepay`.
+Endpoints the SDK calls: `/start`, `/dorecurring`, `/cardcancel`, `/dogooglepay`, `/startapplepay`, `/doapplepay`.
 
 Details: [Configuration](../guide/configuration).

@@ -76,7 +76,7 @@ describe('startGooglePay', () => {
         await expect(startGooglePay(paymentData)).rejects.toThrow('absolute https')
     })
 
-    it('should post a CIT doGooglePay request with the given token', async () => {
+    it('should post a CIT dogooglepay request with the given token', async () => {
         setEnv()
         mockFetch({
             transactionId: '123456',
@@ -92,7 +92,7 @@ describe('startGooglePay', () => {
         })
 
         const [url, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0]
-        expect(url).toBe('https://sandbox.simplepay.hu/payment/v2/doGooglePay')
+        expect(url).toBe('https://sandbox.simplepay.hu/payment/v2/dogooglepay')
         expect(init.headers.Signature).toBe(generateSignature(init.body, 'testKey'))
 
         const body = JSON.parse(init.body)
