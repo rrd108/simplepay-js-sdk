@@ -4,9 +4,9 @@ description: Best practices and integration guide for SimplePay payment processi
 license: MIT
 metadata:
   author: rrd108
-  version: "0.12.3"
+  version: "1.1.0"
   organization: SimplePay JS SDK
-  date: February 2026
+  date: December 2026
   abstract: Complete integration guide for the simplepay-js-sdk npm package. Covers one-time payments, Google Pay, Apple Pay, recurring payments, token-based payments, IPN handling, card cancellation, and security best practices for Hungary's SimplePay payment gateway.
 ---
 
@@ -135,17 +135,19 @@ const handlePaymentReturn = (r: string, s: string) => {
 SimplePay sends a POST request to your IPN endpoint. This is the **authoritative** payment confirmation.
 
 ```typescript
-import { handleIpnRequest, getSimplePayConfig } from 'simplepay-js-sdk'
+import { handleIpnRequest } from 'simplepay-js-sdk'
 
 const handleIpn = async (request: Request) => {
   const ipnBody = await request.text() // IMPORTANT: use .text(), NOT .json()
-  const incomingSignature = request.headers.get('Signature')
-  const { MERCHANT_KEY } = getSimplePayConfig('HUF')
+  const incomingSignature = request.headers.get('Signature') ?? ''
+  // getSimplePayConfig is internal and NOT exported - read the key from the environment
+  const merchantKey = process.env.SIMPLEPAY_MERCHANT_KEY_HUF!
 
+  // throws on an invalid signature: answer 400 and do not touch the order
   const { responseBody, signature } = handleIpnRequest(
     ipnBody,
     incomingSignature,
-    MERCHANT_KEY
+    merchantKey
   )
 
   // CRITICAL: Send responseBody exactly as returned - do NOT modify it
@@ -164,6 +166,8 @@ const handleIpn = async (request: Request) => {
 - Never re-format, pretty-print, or re-stringify the response body
 - Any modification to `responseBody` invalidates the signature
 - Always return HTTP 200 with the exact `responseBody` and `Signature` header
+- `getSimplePayConfig` is internal and not exported; use `process.env.SIMPLEPAY_MERCHANT_KEY_<CURRENCY>`
+- Full guide: https://simplepay.webmania.cc/en/guide/ipn.html
 
 ## Google Pay
 
@@ -477,7 +481,7 @@ const dateStr = toISO8601DateString(new Date())
 
 ```typescript
 import express from 'express'
-import { startPayment, getPaymentResponse, handleIpnRequest, getSimplePayConfig } from 'simplepay-js-sdk'
+import { startPayment, getPaymentResponse, handleIpnRequest } from 'simplepay-js-sdk'
 
 const app = express()
 
@@ -503,9 +507,8 @@ app.get('/api/payment/callback', (req, res) => {
 })
 
 app.post('/api/payment/ipn', express.text({ type: '*/*' }), (req, res) => {
-  const signature = req.headers['signature'] as string
-  const { MERCHANT_KEY } = getSimplePayConfig('HUF')
-  const { responseBody, signature: respSignature } = handleIpnRequest(req.body, signature, MERCHANT_KEY)
+  const signature = req.get('Signature') ?? ''
+  const { responseBody, signature: respSignature } = handleIpnRequest(req.body, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
   res.set('Signature', respSignature).type('json').send(responseBody)
 })
 ```
@@ -513,7 +516,7 @@ app.post('/api/payment/ipn', express.text({ type: '*/*' }), (req, res) => {
 ### Next.js App Router
 
 ```typescript
-import { startPayment, handleIpnRequest, getSimplePayConfig } from 'simplepay-js-sdk'
+import { startPayment, handleIpnRequest } from 'simplepay-js-sdk'
 import { NextRequest, NextResponse } from 'next/server'
 
 // app/api/payment/start/route.ts
@@ -535,9 +538,8 @@ export const POST = async (request: NextRequest) => {
 // app/api/payment/ipn/route.ts
 export const POST = async (request: NextRequest) => {
   const ipnBody = await request.text()
-  const signature = request.headers.get('Signature')
-  const { MERCHANT_KEY } = getSimplePayConfig('HUF')
-  const { responseBody, signature: respSignature } = handleIpnRequest(ipnBody, signature!, MERCHANT_KEY!)
+  const signature = request.headers.get('Signature') ?? ''
+  const { responseBody, signature: respSignature } = handleIpnRequest(ipnBody, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
   return new Response(responseBody, {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Signature': respSignature },
@@ -547,6 +549,7 @@ export const POST = async (request: NextRequest) => {
 
 ## References
 
-- [SimplePay Developer Documentation](https://simplepay.hu/fejlesztoknek)
+- [simplepay-js-sdk documentation (unofficial SDK)](https://simplepay.webmania.cc/en/)
+- [SimplePay Developer Documentation](https://docs.simplepay.hu/)
 - [simplepay-js-sdk on npm](https://www.npmjs.com/package/simplepay-js-sdk)
 - [GitHub Repository](https://github.com/rrd108/simplepay-js-sdk)
