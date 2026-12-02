@@ -11,21 +11,23 @@ die() {
 }
 
 usage() {
-  echo "Usage: $0 patch|minor|major"
-  echo "  patch  bump the patch version from the latest tag, then publish"
-  echo "  minor  bump the minor version from the latest tag, then publish"
-  echo "  major  bump the major version from the latest tag, then publish"
+  echo "Usage: $0 [patch|minor|major]"
+  echo "  (none) pick the bump from the Conventional Commits since the latest tag:"
+  echo "         'type!:' or 'BREAKING CHANGE:' -> major, feat -> minor, fix/perf -> patch"
+  echo "  patch  force a patch bump from the latest tag, then publish"
+  echo "  minor  force a minor bump from the latest tag, then publish"
+  echo "  major  force a major bump from the latest tag, then publish"
 }
 
 cd "$(dirname "$0")"
 
 release_type="${1:-}"
-if [[ -z "$release_type" ]]; then
+if [[ "$release_type" == "-h" || "$release_type" == "--help" ]]; then
   usage
-  exit 1
+  exit 0
 fi
 
-if [[ "$release_type" != "patch" && "$release_type" != "minor" && "$release_type" != "major" ]]; then
+if [[ -n "$release_type" && "$release_type" != "patch" && "$release_type" != "minor" && "$release_type" != "major" ]]; then
   echo "Invalid version type: ${release_type}" >&2
   usage
   exit 1
@@ -117,6 +119,51 @@ if [[ ! "$last_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   die "Latest tag ${last_tag} is not x.y.z."
 fi
 
+# Prints major|minor|patch|none for the commits in the given range,
+# following Conventional Commits. Merge commits are skipped; their branch
+# commits are in the range anyway.
+detect_release_type() {
+  local range="$1"
+  local level=0
+  local sha subject body
+  local breaking_re='^[a-z]+(\([^)]*\))?!:'
+  local feat_re='^feat(\([^)]*\))?:'
+  local fix_re='^(fix|perf)(\([^)]*\))?:'
+  while IFS= read -r sha; do
+    [[ -z "$sha" ]] && continue
+    subject=$(git log -1 --format=%s "$sha")
+    body=$(git log -1 --format=%b "$sha")
+    if [[ "$subject" =~ $breaking_re ]] || grep -qE '^BREAKING[ -]CHANGE:' <<<"$body"; then
+      level=3
+      break
+    elif [[ "$subject" =~ $feat_re ]]; then
+      (( level < 2 )) && level=2
+    elif [[ "$subject" =~ $fix_re ]]; then
+      (( level < 1 )) && level=1
+    fi
+  done < <(git rev-list --no-merges "$range")
+  case "$level" in
+    3) echo major ;;
+    2) echo minor ;;
+    1) echo patch ;;
+    *) echo none ;;
+  esac
+}
+
+detected_type=$(detect_release_type "${last_tag}..HEAD")
+echo "Commits since ${last_tag}:"
+git log --no-merges --format='  %h %s' "${last_tag}..HEAD"
+
+if [[ -z "$release_type" ]]; then
+  if [[ "$detected_type" == "none" ]]; then
+    die "No feat, fix, perf or breaking commits since ${last_tag}. Nothing to release. Pass patch|minor|major to force one."
+  fi
+  release_type="$detected_type"
+  echo "Detected release type from commits: ${release_type}"
+elif [[ "$detected_type" != "none" && "$detected_type" != "$release_type" ]]; then
+  echo "Note: commits since ${last_tag} suggest ${detected_type}, using ${release_type} as requested."
+fi
+
 new_version=$(next_version "$last_version" "$release_type")
 if [[ ! "$new_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   die "Refusing to release invalid version: ${new_version}"
@@ -135,7 +182,13 @@ if [[ -n "$published" ]]; then
   die "simplepay-js-sdk@${new_version} is already published on npm."
 fi
 
-echo "Releasing ${new_version}"
+echo "Releasing ${new_version} (${release_type} from ${last_tag})"
+if [[ -t 0 ]]; then
+  read -r -p "Continue? [y/N] " answer
+  if [[ "$answer" != "y" && "$answer" != "Y" ]]; then
+    die "Release cancelled."
+  fi
+fi
 
 echo "Running tests"
 if ! yarn test; then
