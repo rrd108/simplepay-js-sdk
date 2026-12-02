@@ -16,6 +16,7 @@ import type {
   SimplePayResult, SimplePayIPNResponse,
   TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse,
   TransactionQuery, SimplePayQueryResponse, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, TransactionRefund,
+  RefundData, SimplePayRefundResponse,
 } from 'simplepay-js-sdk'
 ```
 
@@ -154,6 +155,20 @@ interface TransactionQuery {
   refunds?: boolean
   currency?: Currency
 }
+```
+
+### RefundData
+
+A `refund` paramétere. Pontosan egy azonosító kell.
+
+```ts
+type RefundData = {
+  refundTotal: number | string
+  currency?: Currency
+} & (
+  | { transactionId: TransactionId }
+  | { orderRef: string }
+)
 ```
 
 ## Válaszok
@@ -302,6 +317,23 @@ interface TransactionRefund {
   refundTotal: number
   refundDate: string
   status: TransactionStatus
+}
+```
+
+### SimplePayRefundResponse
+
+A `refund` válasza.
+
+```ts
+interface SimplePayRefundResponse {
+  salt: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: number         // az eredeti tranzakció
+  refundTransactionId: number   // a visszatérítés tranzakciója
+  refundTotal: number
+  remainingTotal: number        // még visszatéríthető
 }
 ```
 

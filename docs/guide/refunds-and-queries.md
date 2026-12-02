@@ -1,9 +1,28 @@
 ---
 title: 'SimplePay visszatérítés és tranzakció-lekérdezés'
-description: 'Tranzakciók állapota és lekérdezése a simplepay-js-sdk getTransactionStatus és queryTransactions függvényével. Visszatérítés még nem támogatott.'
+description: 'Teljes és részleges visszatérítés, tranzakció-állapot és lekérdezés a simplepay-js-sdk refund, getTransactionStatus és queryTransactions függvényével.'
 ---
 
 # Visszatérítés és tranzakció-lekérdezés
+
+## Visszatérítés
+
+A `refund` egy `FINISHED` állapotú tranzakciót térít vissza teljesen vagy részben (`/refund` végpont). Pontosan egy azonosítót adj meg: `transactionId` vagy `orderRef`.
+
+```ts
+import { refund } from 'simplepay-js-sdk'
+
+const { refundTransactionId, refundTotal, remainingTotal } = await refund({
+  orderRef: 'ORDER-1001',
+  refundTotal: 2500,
+})
+```
+
+- A visszatérítés a tranzakció devizájában történik. A `currency` ennek a devizának kell lennie, és ez választja ki a kereskedői fiókot is (alapértelmezés: `HUF`). SZÉP kártyás tranzakciónál: `currency: 'HUF_SZEP'`.
+- Részleges visszatérítés többször is indítható, amíg az eredeti összeg el nem fogy. A `remainingTotal` mutatja, mennyi téríthető még vissza.
+- Minden visszatérítés külön tranzakció, ennek azonosítója a `refundTransactionId`.
+- Teljes visszatérítéshez add meg a még visszatéríthető teljes összeget (a `queryTransactions` `remainingTotal` mezője).
+- Nulla, negatív vagy nem szám `refundTotal` esetén a függvény a kérés elküldése előtt kivételt dob.
 
 ## Tranzakció állapota
 
@@ -51,12 +70,3 @@ for (const t of transactions) {
 - `refunds: true` mellett: `refundStatus` és `refunds` (`transactionId`, `refundTotal`, `refundDate`, `status`).
 - A válasz típusa követi a kapcsolókat: `detailed: true` esetén például a `customerEmail` nem opcionális.
 - A `currency` itt is a kereskedői fiókot választja ki (alapértelmezés: `HUF`).
-
-## Még nem támogatott
-
-::: warning Jelenleg nem támogatott
-Az SDK még **nem exportál** visszatérítési (refund) függvényt.
-:::
-
-- **Visszatérítés**: a SimplePay kereskedői felületén, kézzel indíthatod.
-- **Saját implementáció**: a SimplePay API leírása a [hivatalos dokumentációban](https://docs.simplepay.hu/) található. Az aláíráshoz az SDK exportált `generateSignature` és `checkSignature` függvényét használhatod.

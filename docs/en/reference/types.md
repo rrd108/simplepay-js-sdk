@@ -16,6 +16,7 @@ import type {
   SimplePayResult, SimplePayIPNResponse,
   TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse,
   TransactionQuery, SimplePayQueryResponse, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, TransactionRefund,
+  RefundData, SimplePayRefundResponse,
 } from 'simplepay-js-sdk'
 ```
 
@@ -154,6 +155,20 @@ interface TransactionQuery {
   refunds?: boolean
   currency?: Currency
 }
+```
+
+### RefundData
+
+The `refund` parameter. Exactly one identifier is required.
+
+```ts
+type RefundData = {
+  refundTotal: number | string
+  currency?: Currency
+} & (
+  | { transactionId: TransactionId }
+  | { orderRef: string }
+)
 ```
 
 ## Responses
@@ -302,6 +317,23 @@ interface TransactionRefund {
   refundTotal: number
   refundDate: string
   status: TransactionStatus
+}
+```
+
+### SimplePayRefundResponse
+
+What `refund` returns.
+
+```ts
+interface SimplePayRefundResponse {
+  salt: string
+  merchant: string
+  orderRef: string
+  currency: Currency
+  transactionId: number         // the original transaction
+  refundTransactionId: number   // the refund transaction
+  refundTotal: number
+  remainingTotal: number        // still refundable
 }
 ```
 

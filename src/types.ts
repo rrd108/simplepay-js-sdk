@@ -268,12 +268,13 @@ export type TransactionStatus =
 export type TransactionId = string | number
 
 // Exactly one of transactionId or orderRef identifies the transaction.
-export type TransactionStatusQuery = {
-    currency?: Currency
-} & (
+export type TransactionIdentifier =
     | { transactionId: TransactionId, orderRef?: never }
     | { orderRef: string, transactionId?: never }
-)
+
+export type TransactionStatusQuery = {
+    currency?: Currency
+} & TransactionIdentifier
 
 export interface SimplePayStatusRequestBody {
     salt: string
@@ -377,6 +378,36 @@ export interface SimplePayQueryResponse<Q extends TransactionQuery = Transaction
     merchant: string
     transactions: QueriedTransactionOf<Q>[]
     totalCount: number
+}
+
+// Refund of a FINISHED transaction, in the transaction's currency.
+export type RefundData = {
+    refundTotal: number | string
+    currency?: Currency
+} & TransactionIdentifier
+
+export interface SimplePayRefundRequestBody {
+    salt: string
+    merchant: string
+    sdkVersion: string
+    currency: Currency
+    refundTotal: number
+    transactionId?: number
+    orderRef?: string
+}
+
+export interface SimplePayRefundResponse {
+    salt: string
+    merchant: string
+    orderRef: string
+    currency: Currency
+    // the refunded (original) transaction
+    transactionId: number
+    // the refund's own transaction
+    refundTransactionId: number
+    refundTotal: number
+    // what can still be refunded from the original transaction
+    remainingTotal: number
 }
 
 export interface SimplePayIPNResponse {

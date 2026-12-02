@@ -23,6 +23,7 @@ export const ENDPOINTS = {
     doapplepay: '/doapplepay',
     status: '/status',
     query: '/query',
+    refund: '/refund',
 } as const
 
 export type Endpoint = keyof typeof ENDPOINTS

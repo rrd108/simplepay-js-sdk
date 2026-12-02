@@ -1,9 +1,28 @@
 ---
 title: 'SimplePay refunds and transaction queries'
-description: 'Transaction status and queries with the simplepay-js-sdk getTransactionStatus and queryTransactions functions. Refunds are not supported yet.'
+description: 'Full and partial refunds, transaction status and queries with the simplepay-js-sdk refund, getTransactionStatus and queryTransactions functions.'
 ---
 
 # Refunds and transaction queries
+
+## Refunds
+
+`refund` refunds a `FINISHED` transaction fully or partially (`/refund` endpoint). Pass exactly one identifier: `transactionId` or `orderRef`.
+
+```ts
+import { refund } from 'simplepay-js-sdk'
+
+const { refundTransactionId, refundTotal, remainingTotal } = await refund({
+  orderRef: 'ORDER-1001',
+  refundTotal: 2500,
+})
+```
+
+- The refund is in the transaction's currency. `currency` must be that currency, and it also picks the merchant account (default: `HUF`). For a SZÉP card transaction: `currency: 'HUF_SZEP'`.
+- Partial refunds can be repeated until the original amount is used up. `remainingTotal` shows how much can still be refunded.
+- Each refund is a separate transaction; its id is `refundTransactionId`.
+- For a full refund, pass the whole remaining amount (the `remainingTotal` from `queryTransactions`).
+- A zero, negative or non-numeric `refundTotal` throws before any request is sent.
 
 ## Transaction status
 
@@ -51,12 +70,3 @@ for (const t of transactions) {
 - With `refunds: true`: `refundStatus` and `refunds` (`transactionId`, `refundTotal`, `refundDate`, `status`).
 - The response type follows the flags: with `detailed: true`, for example, `customerEmail` is not optional.
 - `currency` picks the merchant account here too (default: `HUF`).
-
-## Not supported yet
-
-::: warning Not supported yet
-The SDK **does not export** a refund function yet.
-:::
-
-- **Refunds**: start them by hand in the SimplePay merchant admin.
-- **Your own implementation**: the API is described in the [official SimplePay documentation](https://docs.simplepay.hu/). The SDK's exported `generateSignature` and `checkSignature` can sign and verify.

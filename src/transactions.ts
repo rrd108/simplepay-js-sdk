@@ -1,28 +1,34 @@
 import crypto from 'crypto'
-import { SimplePayQueryRequestBody, SimplePayQueryResponse, SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionQuery, TransactionStatusQuery } from './types'
+import { Currency, RefundData, SimplePayQueryRequestBody, SimplePayQueryResponse, SimplePayRefundRequestBody, SimplePayRefundResponse, SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionIdentifier, TransactionQuery, TransactionStatusQuery } from './types'
 import { getSimplePayCredentials, simplePayRequest, simplepayLogger, toTransactionId } from './utils'
 
-/**
- * Lightweight status lookup of one transaction (`POST /status`).
- * Pass exactly one of `transactionId` or `orderRef`; `currency` picks the merchant account (default HUF).
- */
-const getTransactionStatus = async (query: TransactionStatusQuery) => {
-    const { transactionId, orderRef } = query as { transactionId?: string | number, orderRef?: string }
+// The one identifier the caller passed, as SimplePay expects it in the request body.
+const toIdentifierBody = (identifier: TransactionIdentifier) => {
+    const { transactionId, orderRef } = identifier as { transactionId?: string | number, orderRef?: string }
     const hasTransactionId = transactionId !== undefined && transactionId !== ''
     const hasOrderRef = orderRef !== undefined && orderRef !== ''
     if (hasTransactionId === hasOrderRef) {
         throw new Error('Pass exactly one of transactionId or orderRef')
     }
 
+    return hasTransactionId ? { transactionId: toTransactionId(transactionId!) } : { orderRef }
+}
+
+/**
+ * Lightweight status lookup of one transaction (`POST /status`).
+ * Pass exactly one of `transactionId` or `orderRef`; `currency` picks the merchant account (default HUF).
+ */
+const getTransactionStatus = async (query: TransactionStatusQuery) => {
+    const identifier = toIdentifierBody(query)
     const currency = query.currency || 'HUF'
     const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
-    simplepayLogger({ function: 'SimplePay/getTransactionStatus', transactionId, orderRef })
+    simplepayLogger({ function: 'SimplePay/getTransactionStatus', ...identifier })
 
     const requestBody: SimplePayStatusRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
         merchant: merchantId,
         sdkVersion,
-        ...(hasTransactionId ? { transactionId: toTransactionId(transactionId!) } : { orderRef }),
+        ...identifier,
     }
 
     return simplePayRequest<SimplePayTransactionStatusResponse>('status', currency, requestBody)
@@ -64,4 +70,32 @@ const queryTransactions = async <Q extends TransactionQuery>(query: Q): Promise<
     return simplePayRequest<SimplePayQueryResponse<Q>>('query', currency, requestBody)
 }
 
-export { getTransactionStatus, queryTransactions }
+/**
+ * Refunds a FINISHED transaction fully or partially (`POST /refund`), by exactly one of `transactionId` or `orderRef`.
+ * `currency` must be the transaction's currency; it also picks the merchant account (default HUF).
+ * Partial refunds can be repeated until the original amount is used up.
+ */
+const refund = async (refundData: RefundData) => {
+    const identifier = toIdentifierBody(refundData)
+    const refundTotal = Number(refundData.refundTotal)
+    if (!Number.isFinite(refundTotal) || refundTotal <= 0) {
+        throw new Error(`Invalid refund total: ${refundData.refundTotal}`)
+    }
+
+    const currency = refundData.currency || 'HUF'
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
+    simplepayLogger({ function: 'SimplePay/refund', ...identifier, refundTotal })
+
+    const requestBody: SimplePayRefundRequestBody = {
+        salt: crypto.randomBytes(16).toString('hex'),
+        merchant: merchantId,
+        sdkVersion,
+        ...identifier,
+        currency: currency.replace('_SZEP', '') as Currency,
+        refundTotal,
+    }
+
+    return simplePayRequest<SimplePayRefundResponse>('refund', currency, requestBody)
+}
+
+export { getTransactionStatus, queryTransactions, refund }

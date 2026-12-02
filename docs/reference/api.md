@@ -1,6 +1,6 @@
 ---
 title: 'API referencia – a simplepay-js-sdk függvényei'
-description: 'A simplepay-js-sdk minden exportált függvénye paraméterekkel, visszatérési értékkel és hibákkal: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, queryTransactions, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
+description: 'A simplepay-js-sdk minden exportált függvénye paraméterekkel, visszatérési értékkel és hibákkal: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, queryTransactions, refund, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
 ---
 
 # Függvények
@@ -117,6 +117,20 @@ Egy vagy több tranzakció lekérdezése (`POST /query`) `transactionIds` és/va
 - `query.currency`: a kereskedői fiók devizája (alapértelmezés: `HUF`)
 - A válasz típusa követi a `detailed` és `refunds` kapcsolót.
 - Hibák: `Pass at least one transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
+- Útmutató: [Visszatérítés és lekérdezés](../guide/refunds-and-queries)
+
+### `refund`
+
+```ts
+refund(refundData: RefundData): Promise<SimplePayRefundResponse>
+```
+
+Egy `FINISHED` tranzakció teljes vagy részleges visszatérítése (`POST /refund`), `transactionId` vagy `orderRef` alapján.
+
+- `refundData.refundTotal`: a visszatérítendő összeg (a tranzakció devizájában)
+- `refundData.currency`: a tranzakció devizája, ez választja ki a kereskedői fiókot (alapértelmezés: `HUF`)
+- A válasz: `refundTransactionId`, `refundTotal`, `remainingTotal`
+- Hibák: `Pass exactly one of transactionId or orderRef`, `Invalid transaction id: …`, `Invalid refund total: …`, `SimplePay API error: …`
 - Útmutató: [Visszatérítés és lekérdezés](../guide/refunds-and-queries)
 
 ## Google Pay

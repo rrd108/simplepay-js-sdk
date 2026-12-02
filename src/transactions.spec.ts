@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getTransactionStatus, queryTransactions } from './index'
+import { getTransactionStatus, queryTransactions, refund } from './index'
 import { generateSignature } from './utils'
 
 const KEYS: Record<string, string> = { testId: 'testKey', testIdSzep: 'testKeySzep' }
@@ -156,6 +156,54 @@ describe('transactions', () => {
             mockFetch({ salt: 's', errorCodes: [5018] })
 
             await expect(queryTransactions({ orderRefs: ['ORDER-1'] })).rejects.toThrow('SimplePay API error: 5018')
+        })
+    })
+
+    describe('refund', () => {
+        const refundResponse = { salt: 's', merchant: 'testId', orderRef: 'ORDER-1', currency: 'HUF', transactionId: 501, refundTransactionId: 601, refundTotal: 400, remainingTotal: 600 }
+
+        it('refunds part of a transaction by orderRef and returns the remaining total', async () => {
+            const fetchMock = mockFetch(refundResponse)
+
+            await expect(refund({ orderRef: 'ORDER-1', refundTotal: 400 }))
+                .resolves.toMatchObject({ refundTransactionId: 601, refundTotal: 400, remainingTotal: 600 })
+
+            const { url, body } = sentRequest(fetchMock)
+            expect(url).toBe('https://sandbox.simplepay.hu/payment/v2/refund')
+            expect(body).toMatchObject({ merchant: 'testId', orderRef: 'ORDER-1', currency: 'HUF', refundTotal: 400 })
+            expect(body).not.toHaveProperty('transactionId')
+        })
+
+        it('refunds by transactionId with the merchant account of the currency', async () => {
+            const fetchMock = mockFetch({ ...refundResponse, merchant: 'testIdSzep', remainingTotal: 0 }, { key: 'testKeySzep' })
+
+            await expect(refund({ transactionId: '501', refundTotal: '1000', currency: 'HUF_SZEP' })).resolves.toMatchObject({ remainingTotal: 0 })
+
+            const { body } = sentRequest(fetchMock)
+            expect(body).toMatchObject({ merchant: 'testIdSzep', transactionId: 501, currency: 'HUF', refundTotal: 1000 })
+            expect(body).not.toHaveProperty('orderRef')
+        })
+
+        it('validates the identifier and the amount before sending', async () => {
+            const fetchMock = mockFetch(refundResponse)
+
+            await expect(refund({ refundTotal: 100 } as any)).rejects.toThrow('exactly one of transactionId or orderRef')
+            await expect(refund({ orderRef: 'ORDER-1', transactionId: 501, refundTotal: 100 } as any)).rejects.toThrow('exactly one of transactionId or orderRef')
+            await expect(refund({ orderRef: 'ORDER-1', refundTotal: 0 })).rejects.toThrow('Invalid refund total')
+            await expect(refund({ orderRef: 'ORDER-1', refundTotal: 'abc' })).rejects.toThrow('Invalid refund total')
+            expect(fetchMock).not.toHaveBeenCalled()
+        })
+
+        it('rejects a response with an invalid signature', async () => {
+            mockFetch(refundResponse, { signature: 'forged' })
+
+            await expect(refund({ orderRef: 'ORDER-1', refundTotal: 400 })).rejects.toThrow('Invalid response signature')
+        })
+
+        it('throws on signed errorCodes', async () => {
+            mockFetch({ salt: 's', errorCodes: [5321] })
+
+            await expect(refund({ orderRef: 'ORDER-1', refundTotal: 400 })).rejects.toThrow('SimplePay API error: 5321')
         })
     })
 })

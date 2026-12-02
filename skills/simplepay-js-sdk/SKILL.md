@@ -440,6 +440,22 @@ const { transactions, totalCount } = await queryTransactions({
 
 The response type follows the `detailed` and `refunds` flags.
 
+## Refunds
+
+Refund a FINISHED transaction fully or partially by exactly one of `transactionId` or `orderRef` (`POST /refund`):
+
+```typescript
+import { refund } from 'simplepay-js-sdk'
+
+const { refundTransactionId, refundTotal, remainingTotal } = await refund({
+  orderRef: 'order-123',
+  refundTotal: 2500,
+  currency: 'HUF', // the transaction's currency; picks the merchant account
+})
+```
+
+Partial refunds can be repeated until `remainingTotal` reaches 0.
+
 ## Available Types
 
 ```typescript
@@ -460,6 +476,8 @@ import type {
   SimplePayTransactionStatusResponse,
   TransactionQuery,
   SimplePayQueryResponse,
+  RefundData,
+  SimplePayRefundResponse,
 } from 'simplepay-js-sdk'
 ```
 

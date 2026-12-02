@@ -1,6 +1,6 @@
 ---
 title: 'API reference – simplepay-js-sdk functions'
-description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, queryTransactions, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
+description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, queryTransactions, refund, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
 ---
 
 # Functions
@@ -117,6 +117,20 @@ Looks up one or more transactions (`POST /query`) by `transactionIds` and/or `or
 - `query.currency`: currency of the merchant account (default: `HUF`)
 - The response type follows the `detailed` and `refunds` flags.
 - Errors: `Pass at least one transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
+- Guide: [Refunds and queries](../guide/refunds-and-queries)
+
+### `refund`
+
+```ts
+refund(refundData: RefundData): Promise<SimplePayRefundResponse>
+```
+
+Refunds a `FINISHED` transaction fully or partially (`POST /refund`), by `transactionId` or `orderRef`.
+
+- `refundData.refundTotal`: the amount to refund (in the transaction's currency)
+- `refundData.currency`: the transaction's currency, which also picks the merchant account (default: `HUF`)
+- Returns: `refundTransactionId`, `refundTotal`, `remainingTotal`
+- Errors: `Pass exactly one of transactionId or orderRef`, `Invalid transaction id: …`, `Invalid refund total: …`, `SimplePay API error: …`
 - Guide: [Refunds and queries](../guide/refunds-and-queries)
 
 ## Google Pay
