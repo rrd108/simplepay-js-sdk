@@ -1,0 +1,2 @@
+# Serve the VitePress 404 page for unknown URLs
+ErrorDocument 404 /404.html

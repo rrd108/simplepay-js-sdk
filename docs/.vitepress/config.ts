@@ -160,8 +160,8 @@ export default defineConfig({
     }),
   },
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
-    ['meta', { name: 'theme-color', content: '#0f766e' }],
+    ['link', { rel: 'icon', href: '/favicon.ico' }],
+    ['meta', { name: 'theme-color', content: '#8a25b1' }],
     ['meta', { property: 'og:site_name', content: 'SimplePay JS SDK (unofficial)' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:image', content: OG_IMAGE }],
@@ -295,7 +295,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: '/logo.svg',
+    logo: '/logo.png',
     search: {
       provider: 'local',
       options: {

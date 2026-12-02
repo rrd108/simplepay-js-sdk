@@ -1,15 +1,103 @@
-/* Own teal palette. Deliberately not SimplePay's brand colours, so the site does not look official. */
+/* Palette from the webmania nuxt-users logo. Deliberately not SimplePay's brand colours, so the site does not look official. */
 :root {
-  --vp-c-brand-1: #0f766e;
-  --vp-c-brand-2: #0d9488;
-  --vp-c-brand-3: #14b8a6;
-  --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
+  --vp-c-brand-1: #8a25b1;
+  --vp-c-brand-2: #a23ccb;
+  --vp-c-brand-3: #b95ad9;
+  --vp-c-brand-soft: rgba(138, 37, 177, 0.14);
   --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #0f766e 20%, #6366f1);
+  --vp-home-hero-name-background: linear-gradient(120deg, #8a25b1 30%, #ef4444);
 }
 
 .dark {
-  --vp-c-brand-1: #2dd4bf;
-  --vp-c-brand-2: #14b8a6;
-  --vp-c-brand-3: #0d9488;
+  --vp-c-brand-1: #c77ddf;
+  --vp-c-brand-2: #b95ad9;
+  --vp-c-brand-3: #a23ccb;
+}
+
+/* the logo is 100x100, so keep the hero image near its real size */
+.VPHero .VPImage.image-src {
+  max-width: 160px;
+  max-height: 160px;
+  image-rendering: auto;
+}
+
+/* Animated blurred background, same effect as the nuxt-users docs */
+#morphBlur {
+  display: inline-block;
+  background-color: #8a25b1;
+  height: 12em;
+  aspect-ratio: 1;
+  position: fixed;
+  top: 3em;
+  left: 10%;
+  z-index: -1;
+  animation: move 12s ease-in-out infinite alternate;
+  filter: blur(6em);
+  pointer-events: none;
+}
+
+@keyframes move {
+  50% {
+    top: 12em;
+    left: 60%;
+  }
+
+  100% {
+    top: 20em;
+    left: 25%;
+  }
+}
+
+#morphBlur::before,
+#morphBlur::after {
+  content: '';
+  display: block;
+  position: absolute;
+  height: 100%;
+  width: 100%;
+  background-color: inherit;
+}
+
+#morphBlur::before {
+  top: -12em;
+  right: 9em;
+  animation: moveBefore 5s ease-in-out forwards infinite alternate;
+}
+
+@keyframes moveBefore {
+  35% {
+    top: 12em;
+    right: 12em;
+  }
+
+  100% {
+    top: 3em;
+    right: 3em;
+  }
+}
+
+#morphBlur::after {
+  bottom: -4em;
+  left: 19em;
+  animation: moveAfter 8s ease-in-out forwards infinite alternate;
+}
+
+@keyframes moveAfter {
+  30% {
+    bottom: 12em;
+    left: 0em;
+  }
+
+  100% {
+    bottom: 0em;
+    left: 22em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #morphBlur,
+  #morphBlur::before,
+  #morphBlur::after {
+    animation: none;
+  }
 }

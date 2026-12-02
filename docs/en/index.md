@@ -8,7 +8,7 @@ hero:
   text: 'SimplePay integration for Node.js'
   tagline: 'Unofficial, open-source TypeScript SDK for SimplePay, the Hungarian payment gateway. SimplePay''s official samples are PHP; this package is for JavaScript developers.'
   image:
-    src: /logo.svg
+    src: /logo.png
     alt: SimplePay JS SDK
   actions:
     - theme: brand
@@ -41,6 +41,8 @@ features:
     details: 'llms.txt, Markdown pages, Context7 and an installable Agent Skill (npx skills add rrd108/simplepay-js-sdk).'
     link: /en/ai/agent-skill
 ---
+
+<span id="morphBlur"></span>
 
 ::: warning Unofficial SDK
 `simplepay-js-sdk` is a community project. It is not a product of SimplePay Zrt. (OTP Mobil), is not affiliated with it, and is not endorsed by it. SimplePay's official documentation: [docs.simplepay.hu](https://docs.simplepay.hu/).
