@@ -28,7 +28,8 @@ Starts a one-time payment (`POST /start`). Redirect the customer to the returned
 - `paymentData`: [`PaymentData`](./types#paymentdata)
 - `config.redirectUrl`: return URL for this payment (default: `SIMPLEPAY_REDIRECT_URL`)
 - `config.urls`: `{ success, fail, cancel, timeout }`, a separate URL per outcome; when given, it is sent instead of `url`
-- Defaults: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, 30-minute timeout
+- Defaults: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, 30-minute timeout (override with the `timeout` field)
+- When `items` is sent, SimplePay ignores `total`.
 - Guide: [One-time payment](../guide/one-time-payment)
 
 ### `getPaymentResponse`
@@ -69,7 +70,7 @@ startRecurringPayment(paymentData: RecurringPaymentData, config?: StartPaymentCo
 Payment with card registration (`POST /start`). The response's `tokens` array is needed for later charges.
 
 - `config`: `redirectUrl` or `urls`, as for `startPayment`.
-- Always `CARD`, `threeDSReqAuthMethod: '02'`.
+- Always `CARD`; `threeDSReqAuthMethod` defaults to `'02'`.
 - `recurring` defaults for falsy fields: `times: 3`, `until`: about 180 days, `maxAmount: 12000`.
 
 ### `startTokenPayment`

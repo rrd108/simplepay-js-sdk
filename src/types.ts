@@ -23,23 +23,60 @@ export const LANGUAGES = [
 ] as const
 export type Language = typeof LANGUAGES[number]
 
+// SCA: '01' guest, '02' registered with the merchant, '05' registered with a third-party identifier
+export type ThreeDSReqAuthMethod = '01' | '02' | '05'
+
+export interface PaymentItem {
+    ref?: string
+    title?: string
+    desc?: string
+    amount: number
+    price: number
+    // VAT percent, e.g. 27
+    tax?: number
+}
+
+export interface DeliveryAddress {
+    name?: string
+    company?: string
+    country: string
+    state: string
+    city: string
+    zip: string
+    address: string
+    address2?: string
+    phone?: string
+}
+
+export interface InvoiceAddress extends DeliveryAddress {
+    // tax number
+    fiscalCode?: string
+}
+
 export interface PaymentData {
     orderRef: string
+    // ignored by SimplePay when items is sent
     total: number | string
     customerEmail: string
     currency?: Currency
     language?: Language
     method?: PaymentMethod
-    invoice?: {
-        name: string
-        country: string
-        state: string
-        city: string
-        zip: string
-        address: string
-        address2?: string
-        phone?: string
-    }
+    // name or company should be set
+    invoice?: InvoiceAddress
+    items?: PaymentItem[]
+    shippingCost?: number
+    discount?: number
+    delivery?: DeliveryAddress
+    // customer name, if it differs from invoice.name
+    customer?: string
+    extra?: Record<string, unknown>
+    maySelectEmail?: boolean
+    maySelectInvoice?: boolean
+    // country codes the customer may pick a delivery address in, e.g. ['HU', 'AT']
+    maySelectDelivery?: string[]
+    // payment deadline; default: 30 minutes from now
+    timeout?: Date | ISO8601DateString
+    threeDSReqAuthMethod?: ThreeDSReqAuthMethod
 }
 
 export interface PaymentConfig {
@@ -70,13 +107,16 @@ export interface RecurringPaymentData extends PaymentData {
     recurring: Recurring
 }
 
-export interface TokenPaymentData extends Omit<PaymentData, 'method'> {
+// Fields only the /start call takes; /dorecurring does not.
+type StartOnlyFields = 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery' | 'timeout'
+
+export interface TokenPaymentData extends Omit<PaymentData, 'method' | StartOnlyFields> {
     method: 'CARD',
     customer: string,
     token: string
 }
 
-export interface SimplePayRequestBody extends Omit<PaymentData, 'total'> {
+export interface SimplePayRequestBody extends Omit<PaymentData, 'total' | 'timeout'> {
     total: string
     salt: string
     merchant: string
@@ -90,13 +130,13 @@ export interface SimplePayRequestBody extends Omit<PaymentData, 'total'> {
 export interface SimplePayRecurringRequestBody extends SimplePayRequestBody {
     customer: string
     recurring: Recurring
-    threeDSReqAuthMethod: '02'  // only registered users can use this
+    threeDSReqAuthMethod: ThreeDSReqAuthMethod
 }
 
 export interface SimplePayTokenRequestBody extends SimplePayRequestBody {
     customer: string
     token: string
-    threeDSReqAuthMethod: '02'  // only registered users can use this
+    threeDSReqAuthMethod: ThreeDSReqAuthMethod
     type: 'MIT' // Merchant Initiated Transaction
 }
 

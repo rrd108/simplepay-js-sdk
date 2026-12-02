@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { PaymentConfig, StartPaymentConfig, SimplePayRecurringRequestBody, RecurringPaymentData, TokenPaymentData, SimplePayTokenRequestBody, SimplePayCancelCardRequestBody, Currency, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse } from './types'
-import { getSimplePayCredentials, simplepayLogger, toISO8601DateString, simplePayRequest, resolveRedirectUrl, resolveReturnUrls } from './utils'
+import { getSimplePayCredentials, simplepayLogger, toISO8601DateString, simplePayRequest, resolveRedirectUrl, resolveReturnUrls, resolveTimeout, pickOrderData } from './utils'
 
 const INTERVAL_IN_MONTHS = 6
 const DEFAULT_UNTIL = new Date(Date.now() + INTERVAL_IN_MONTHS * 30 * 24 * 60 * 60 * 1000)
@@ -28,11 +28,12 @@ const startRecurringPayment = async (paymentData: RecurringPaymentData, config: 
             until: paymentData.recurring.until || toISO8601DateString(DEFAULT_UNTIL),
             maxAmount: paymentData.recurring.maxAmount || DEFAULT_MAX_AMOUNT
         },
-        threeDSReqAuthMethod: '02', 
         total: String(paymentData.total),
-        timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
+        timeout: resolveTimeout(paymentData.timeout),
         ...resolveReturnUrls(config),
         invoice: paymentData.invoice,
+        ...pickOrderData(paymentData),
+        threeDSReqAuthMethod: paymentData.threeDSReqAuthMethod || '02',
     }
 
     return simplePayRequest<SimplePayRecurringResponse>('start', currency, requestBody)
@@ -56,7 +57,7 @@ const startTokenPayment = async (paymentData: TokenPaymentData, config: PaymentC
         methods: ['CARD'],
         token: paymentData.token,
         type: 'MIT',
-        threeDSReqAuthMethod: '02',
+        threeDSReqAuthMethod: paymentData.threeDSReqAuthMethod || '02',
         total: String(paymentData.total),
         timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
         url: resolveRedirectUrl(config.redirectUrl),

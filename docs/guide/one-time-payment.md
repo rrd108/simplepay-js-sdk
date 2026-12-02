@@ -60,6 +60,19 @@ return Response.redirect(response.paymentUrl, 303)
 | `language` | `Language` | nem | A fizetési oldal nyelve. Alapértelmezett: `HU`. |
 | `method` | `'CARD' \| 'WIRE'` | nem | Kártya vagy átutalás. Alapértelmezett: `CARD`. |
 | `invoice` | objektum | nem | Számlázási adatok, lásd [Típusok](../reference/types#paymentdata). |
+| `items` | `PaymentItem[]` | nem | Tételek: `ref`, `title`, `desc`, `amount` (darab), `price` (egységár), `tax` (ÁFA %). Ha megadod, a SimplePay a `total`-t **figyelmen kívül hagyja**, és a tételekből számol. |
+| `shippingCost` | `number` | nem | Szállítási költség. |
+| `discount` | `number` | nem | Kedvezmény összege. |
+| `delivery` | objektum | nem | Szállítási cím (`name`, `company`, `country`, `state`, `city`, `zip`, `address`, `address2`, `phone`). |
+| `customer` | `string` | nem | A vásárló neve, ha eltér az `invoice.name`-től. |
+| `extra` | objektum | nem | Saját kiegészítő adatok. |
+| `maySelectEmail` | `boolean` | nem | A vásárló a fizetési oldalon módosíthatja az e-mail címét. |
+| `maySelectInvoice` | `boolean` | nem | A vásárló a fizetési oldalon adhatja meg a számlázási adatokat. |
+| `maySelectDelivery` | `string[]` | nem | Országkódok, ahova a vásárló a fizetési oldalon szállítási címet adhat meg, például `['HU', 'AT']`. |
+| `timeout` | `Date \| string` | nem | Fizetési határidő (`Date` vagy ISO 8601). Alapértelmezett: most + 30 perc. |
+| `threeDSReqAuthMethod` | `'01' \| '02' \| '05'` | nem | Hogyan azonosítottad a vásárlót: `01` vendég, `02` nálad regisztrált, `05` külső azonosítóval regisztrált. Egyszeri fizetésnél csak akkor megy el, ha megadod. |
+
+Az `invoice` mezői: `name`, `company`, `fiscalCode` (adószám), `country`, `state`, `city`, `zip`, `address`, `address2`, `phone`. A `name` vagy a `company` közül legalább egyet adj meg.
 
 Második paraméter (`StartPaymentConfig`, opcionális):
 
@@ -87,7 +100,7 @@ Támogatott nyelvek: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`,
 
 - `salt`: 16 véletlen bájt hexadecimálisan
 - `merchant`: a deviza szerinti `SIMPLEPAY_MERCHANT_ID_*`
-- `timeout`: most + 30 perc, ISO 8601 formában
+- `timeout`: a megadott `timeout`, vagy most + 30 perc, ISO 8601 formában
 - `url`: a `redirectUrl` vagy a `SIMPLEPAY_REDIRECT_URL` (ha nincs `urls`)
 - `sdkVersion`, `methods`
 - `Signature` HTTP fejléc: HMAC-SHA384, Base64, a kérés törzsén számolva

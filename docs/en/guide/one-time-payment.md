@@ -1,6 +1,6 @@
 ---
 title: 'One-time payment with SimplePay in Node.js'
-description: 'Start a SimplePay one-time card or wire payment from Node.js with startPayment. Parameters, SZÉP card, currency, language, invoice data, response and error handling.'
+description: 'Start a SimplePay one-time card or wire payment from Node.js with startPayment. Parameters, SZÉP card, currency, language, invoice, items, delivery, timeout, response and error handling.'
 schema: howto
 steps:
   - Create an order with a unique orderRef
@@ -60,6 +60,19 @@ return Response.redirect(response.paymentUrl, 303)
 | `language` | `Language` | no | Payment page language. Default `HU`. |
 | `method` | `'CARD' \| 'WIRE'` | no | Card or wire transfer. Default `CARD`. |
 | `invoice` | object | no | Billing data, see [Types](../reference/types#paymentdata). |
+| `items` | `PaymentItem[]` | no | Line items: `ref`, `title`, `desc`, `amount` (quantity), `price` (unit price), `tax` (VAT %). When sent, SimplePay **ignores `total`** and computes the amount from the items. |
+| `shippingCost` | `number` | no | Shipping cost. |
+| `discount` | `number` | no | Discount amount. |
+| `delivery` | object | no | Delivery address (`name`, `company`, `country`, `state`, `city`, `zip`, `address`, `address2`, `phone`). |
+| `customer` | `string` | no | Customer name, if it differs from `invoice.name`. |
+| `extra` | object | no | Your own extra data. |
+| `maySelectEmail` | `boolean` | no | The customer may change the email address on the payment page. |
+| `maySelectInvoice` | `boolean` | no | The customer may enter the billing data on the payment page. |
+| `maySelectDelivery` | `string[]` | no | Country codes the customer may pick a delivery address in on the payment page, e.g. `['HU', 'AT']`. |
+| `timeout` | `Date \| string` | no | Payment deadline (`Date` or ISO 8601). Default: now + 30 minutes. |
+| `threeDSReqAuthMethod` | `'01' \| '02' \| '05'` | no | How you identified the customer: `01` guest, `02` registered with you, `05` registered with a third-party identifier. For one-time payments it is sent only when set. |
+
+`invoice` fields: `name`, `company`, `fiscalCode` (tax number), `country`, `state`, `city`, `zip`, `address`, `address2`, `phone`. Set at least one of `name` or `company`.
 
 Second argument (`StartPaymentConfig`, optional):
 
@@ -87,7 +100,7 @@ Supported languages: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`,
 
 - `salt`: 16 random bytes, hex
 - `merchant`: the currency's `SIMPLEPAY_MERCHANT_ID_*`
-- `timeout`: now + 30 minutes, ISO 8601
+- `timeout`: the given `timeout`, or now + 30 minutes, ISO 8601
 - `url`: `redirectUrl` or `SIMPLEPAY_REDIRECT_URL` (when there is no `urls`)
 - `sdkVersion`, `methods`
 - `Signature` HTTP header: HMAC-SHA384, Base64, over the request body

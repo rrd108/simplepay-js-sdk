@@ -10,6 +10,7 @@ description: 'simplepay-js-sdk TypeScript types from the source: PaymentData, Re
 ```ts
 import type {
   Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls,
+  PaymentData, RecurringPaymentData, TokenPaymentData, PaymentItem, DeliveryAddress, InvoiceAddress, ThreeDSReqAuthMethod,
   GooglePayPaymentData, SimplePayGooglePayResponse,
   ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
@@ -18,13 +19,6 @@ import type {
   TransactionQuery, SimplePayQueryResponse, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, TransactionRefund,
   RefundData, SimplePayRefundResponse,
 } from 'simplepay-js-sdk'
-```
-
-The input types (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`) are not exported from the package root, but you can derive them from the function parameters:
-
-```ts
-import { startPayment } from 'simplepay-js-sdk'
-type PaymentData = Parameters<typeof startPayment>[0]
 ```
 
 ## Basic types
@@ -48,16 +42,45 @@ interface PaymentData {
   currency?: Currency        // default: 'HUF'
   language?: Language        // default: 'HU'
   method?: PaymentMethod     // default: 'CARD'
-  invoice?: {
-    name: string
-    country: string
-    state: string
-    city: string
-    zip: string
-    address: string
-    address2?: string
-    phone?: string
-  }
+  invoice?: InvoiceAddress
+  items?: PaymentItem[]      // when sent, SimplePay ignores total
+  shippingCost?: number
+  discount?: number
+  delivery?: DeliveryAddress
+  customer?: string          // if it differs from invoice.name
+  extra?: Record<string, unknown>
+  maySelectEmail?: boolean
+  maySelectInvoice?: boolean
+  maySelectDelivery?: string[]   // country codes, ['HU', 'AT']
+  timeout?: Date | string    // default: now + 30 minutes
+  threeDSReqAuthMethod?: ThreeDSReqAuthMethod
+}
+
+type ThreeDSReqAuthMethod = '01' | '02' | '05'   // guest, registered, registered with a third-party identifier
+
+interface PaymentItem {
+  ref?: string
+  title?: string
+  desc?: string
+  amount: number   // quantity
+  price: number    // unit price
+  tax?: number     // VAT %, e.g. 27
+}
+
+interface DeliveryAddress {
+  name?: string
+  company?: string
+  country: string
+  state: string
+  city: string
+  zip: string
+  address: string
+  address2?: string
+  phone?: string
+}
+
+interface InvoiceAddress extends DeliveryAddress {
+  fiscalCode?: string   // tax number
 }
 ```
 
@@ -102,7 +125,7 @@ interface RecurringPaymentData extends PaymentData {
 ### TokenPaymentData
 
 ```ts
-interface TokenPaymentData extends Omit<PaymentData, 'method'> {
+interface TokenPaymentData extends Omit<PaymentData, 'method' | 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery' | 'timeout'> {
   method: 'CARD'
   customer: string
   token: string

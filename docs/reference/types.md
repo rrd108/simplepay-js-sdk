@@ -10,6 +10,7 @@ A `simplepay-js-sdk` ezeket a típusokat exportálja:
 ```ts
 import type {
   Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls,
+  PaymentData, RecurringPaymentData, TokenPaymentData, PaymentItem, DeliveryAddress, InvoiceAddress, ThreeDSReqAuthMethod,
   GooglePayPaymentData, SimplePayGooglePayResponse,
   ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
@@ -18,13 +19,6 @@ import type {
   TransactionQuery, SimplePayQueryResponse, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, TransactionRefund,
   RefundData, SimplePayRefundResponse,
 } from 'simplepay-js-sdk'
-```
-
-A bemeneti típusok (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`) a csomag gyökeréből nem exportáltak, de a függvények paramétereiből levezethetők:
-
-```ts
-import { startPayment } from 'simplepay-js-sdk'
-type PaymentData = Parameters<typeof startPayment>[0]
 ```
 
 ## Alaptípusok
@@ -48,16 +42,45 @@ interface PaymentData {
   currency?: Currency        // alapértelmezett: 'HUF'
   language?: Language        // alapértelmezett: 'HU'
   method?: PaymentMethod     // alapértelmezett: 'CARD'
-  invoice?: {
-    name: string
-    country: string
-    state: string
-    city: string
-    zip: string
-    address: string
-    address2?: string
-    phone?: string
-  }
+  invoice?: InvoiceAddress
+  items?: PaymentItem[]      // ha megadod, a SimplePay a total-t figyelmen kívül hagyja
+  shippingCost?: number
+  discount?: number
+  delivery?: DeliveryAddress
+  customer?: string          // ha eltér az invoice.name-től
+  extra?: Record<string, unknown>
+  maySelectEmail?: boolean
+  maySelectInvoice?: boolean
+  maySelectDelivery?: string[]   // országkódok, ['HU', 'AT']
+  timeout?: Date | string    // alapértelmezett: most + 30 perc
+  threeDSReqAuthMethod?: ThreeDSReqAuthMethod
+}
+
+type ThreeDSReqAuthMethod = '01' | '02' | '05'   // vendég, regisztrált, külső azonosítóval regisztrált
+
+interface PaymentItem {
+  ref?: string
+  title?: string
+  desc?: string
+  amount: number   // darab
+  price: number    // egységár
+  tax?: number     // ÁFA %, pl. 27
+}
+
+interface DeliveryAddress {
+  name?: string
+  company?: string
+  country: string
+  state: string
+  city: string
+  zip: string
+  address: string
+  address2?: string
+  phone?: string
+}
+
+interface InvoiceAddress extends DeliveryAddress {
+  fiscalCode?: string   // adószám
 }
 ```
 
@@ -102,7 +125,7 @@ interface RecurringPaymentData extends PaymentData {
 ### TokenPaymentData
 
 ```ts
-interface TokenPaymentData extends Omit<PaymentData, 'method'> {
+interface TokenPaymentData extends Omit<PaymentData, 'method' | 'items' | 'shippingCost' | 'discount' | 'delivery' | 'extra' | 'maySelectEmail' | 'maySelectInvoice' | 'maySelectDelivery' | 'timeout'> {
   method: 'CARD'
   customer: string
   token: string

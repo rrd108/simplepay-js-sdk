@@ -28,7 +28,8 @@ Egyszeri fizetést indít (`POST /start`). A visszakapott `paymentUrl`-re kell i
 - `paymentData`: [`PaymentData`](./types#paymentdata)
 - `config.redirectUrl`: visszairányítási cím ehhez a fizetéshez (alapértelmezett: `SIMPLEPAY_REDIRECT_URL`)
 - `config.urls`: `{ success, fail, cancel, timeout }`, kimenetenként külön cím; ha megadod, `url` helyett ez megy el
-- Alapértékek: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, lejárat 30 perc
+- Alapértékek: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, lejárat 30 perc (a `timeout` mezővel felülírható)
+- Ha `items` is megy, a SimplePay a `total`-t figyelmen kívül hagyja.
 - Útmutató: [Egyszeri fizetés](../guide/one-time-payment)
 
 ### `getPaymentResponse`
@@ -69,7 +70,7 @@ startRecurringPayment(paymentData: RecurringPaymentData, config?: StartPaymentCo
 Fizetés kártyaregisztrációval (`POST /start`). A válasz `tokens` tömbje a későbbi terhelésekhez kell.
 
 - `config`: `redirectUrl` vagy `urls`, mint a `startPayment`-nél.
-- Mindig `CARD`, `threeDSReqAuthMethod: '02'`.
+- Mindig `CARD`; `threeDSReqAuthMethod` alapból `'02'`.
 - `recurring` alapértékek hamis értékű mezőkre: `times: 3`, `until`: kb. 180 nap, `maxAmount: 12000`.
 
 ### `startTokenPayment`

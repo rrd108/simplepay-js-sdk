@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayResult, SimplePayUrls, StartPaymentConfig } from "./types"
+import { CURRENCIES, Currency, ISO8601DateString, PaymentData, SimplePayAPIResult, SimplePayResult, SimplePayUrls, StartPaymentConfig } from "./types"
 
 export const simplepayLogger = (...args: any[]) => {
     if (process.env.SIMPLEPAY_LOGGER !== 'true') {
@@ -143,6 +143,27 @@ export const toTransactionId = (value: string | number) => {
 }
 
 export const toISO8601DateString = (date: Date): ISO8601DateString => date.toISOString().replace(/\.\d{3}Z$/, '+00:00')
+
+const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
+
+// The /start timeout: the caller's date, or 30 minutes from now.
+export const resolveTimeout = (timeout?: Date | ISO8601DateString): ISO8601DateString => {
+    if (timeout === undefined) {
+        return toISO8601DateString(new Date(Date.now() + DEFAULT_TIMEOUT_MS))
+    }
+
+    return timeout instanceof Date ? toISO8601DateString(timeout) : timeout
+}
+
+const ORDER_DATA_FIELDS = ['items', 'shippingCost', 'discount', 'delivery', 'customer', 'extra', 'maySelectEmail', 'maySelectInvoice', 'maySelectDelivery', 'threeDSReqAuthMethod'] as const
+
+// The optional /start order fields the caller set, so unset ones stay out of the request body.
+export const pickOrderData = (paymentData: PaymentData) =>
+    Object.fromEntries(
+        ORDER_DATA_FIELDS
+            .filter(field => paymentData[field] !== undefined)
+            .map(field => [field, paymentData[field]]),
+    ) as Pick<PaymentData, typeof ORDER_DATA_FIELDS[number]>
 
 export const getCurrencyFromMerchantId = (merchantId: string) => {
     const currency = Object.entries(process.env)

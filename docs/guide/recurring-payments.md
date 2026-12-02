@@ -50,7 +50,8 @@ Különbségek a `startPayment`-hez képest:
 
 - Csak kártyás (`CARD`) lehet, a `method` mezőt figyelmen kívül hagyja.
 - A második (`config`) paraméter ugyanaz, mint a `startPayment`-nél: `redirectUrl` vagy `urls`. A `startTokenPayment` is elfogad `{ redirectUrl }` configot.
-- A kérésben `threeDSReqAuthMethod: '02'` megy (regisztrált felhasználó). Ez jelenleg fix érték, lásd [#5](https://github.com/rrd108/simplepay-js-sdk/issues/5).
+- A kérésben alapból `threeDSReqAuthMethod: '02'` megy (regisztrált felhasználó). A `threeDSReqAuthMethod` mezővel `'01'` (vendég) vagy `'05'` (külső azonosítóval regisztrált) is megadható.
+- A `startPayment` többi rendelési mezője (`items`, `delivery`, `timeout`, `maySelect*` stb.) itt is használható.
 - Ha a `recurring` valamelyik mezője hamis értékű (`0`, `''`), az SDK alapértéket használ: `times: 3`, `until`: kb. 180 nap múlva, `maxAmount: 12000`. A típus mindhárom mezőt kötelezőnek jelöli.
 
 A válasz (`SimplePayRecurringResponse`) a szokásos mezők mellett egy `tokens: string[]` tömböt tartalmaz.
@@ -90,7 +91,7 @@ const response = await startTokenPayment({
 await markTokenUsed(nextUnusedToken)
 ```
 
-- A hívás a SimplePay `/dorecurring` végpontjára megy, a kérésben `type: 'MIT'` és `threeDSReqAuthMethod: '02'` szerepel.
+- A hívás a SimplePay `/dorecurring` végpontjára megy, a kérésben `type: 'MIT'` és `threeDSReqAuthMethod` (alapból `'02'`, a `threeDSReqAuthMethod` mezővel felülírható) szerepel.
 - A vásárlót **nem** kell átirányítani, a válasz (`SimplePayTokenResponse`) nem tartalmaz `paymentUrl`-t.
 - A terhelés végeredményéről IPN érkezik, ugyanúgy, mint egyszeri fizetésnél.
 - Egy tokent csak egyszer használj. Ha elfogytak a tokenek vagy lejárt az `until`, új kártyaregisztráció kell.

@@ -50,7 +50,8 @@ Differences from `startPayment`:
 
 - Card (`CARD`) only; the `method` field is ignored.
 - The second (`config`) argument is the same as for `startPayment`: `redirectUrl` or `urls`. `startTokenPayment` also accepts a `{ redirectUrl }` config.
-- The request sends `threeDSReqAuthMethod: '02'` (registered user). This is fixed for now, see [#5](https://github.com/rrd108/simplepay-js-sdk/issues/5).
+- The request sends `threeDSReqAuthMethod: '02'` (registered user) by default. Set the `threeDSReqAuthMethod` field to send `'01'` (guest) or `'05'` (registered with a third-party identifier) instead.
+- The other `startPayment` order fields (`items`, `delivery`, `timeout`, `maySelect*` and so on) work here too.
 - If a `recurring` field is falsy (`0`, `''`), the SDK uses a default: `times: 3`, `until`: about 180 days from now, `maxAmount: 12000`. The type marks all three fields as required.
 
 The response (`SimplePayRecurringResponse`) contains the usual fields plus a `tokens: string[]` array.
@@ -90,7 +91,7 @@ const response = await startTokenPayment({
 await markTokenUsed(nextUnusedToken)
 ```
 
-- The call goes to SimplePay's `/dorecurring` endpoint with `type: 'MIT'` and `threeDSReqAuthMethod: '02'`.
+- The call goes to SimplePay's `/dorecurring` endpoint with `type: 'MIT'` and `threeDSReqAuthMethod` (default `'02'`, overridable with the `threeDSReqAuthMethod` field).
 - No redirect is needed; the response (`SimplePayTokenResponse`) has no `paymentUrl`.
 - An IPN reports the result, just like a one-time payment.
 - Use each token once. When the tokens run out or `until` has passed, the customer must register the card again.

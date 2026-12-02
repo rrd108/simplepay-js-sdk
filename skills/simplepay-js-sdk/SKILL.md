@@ -108,7 +108,13 @@ const initiatePayment = async () => {
 - `currency` (optional): `'HUF'` | `'HUF_SZEP'` | `'EUR'` | `'USD'` (defaults to `'HUF'`)
 - `language` (optional): `'HU'` | `'EN'` | `'DE'` | `'RO'` | etc. (defaults to `'HU'`)
 - `method` (optional): `'CARD'` | `'WIRE'` (defaults to `'CARD'`)
-- `invoice` (optional): Billing address object
+- `invoice` (optional): Billing address object (`name` or `company`, `fiscalCode`, `country`, `state`, `city`, `zip`, `address`, ...)
+- `items` (optional): `{ ref?, title?, desc?, amount, price, tax? }[]`; when sent, SimplePay ignores `total`
+- `shippingCost`, `discount` (optional): numbers
+- `delivery` (optional): Delivery address object
+- `customer`, `extra`, `maySelectEmail`, `maySelectInvoice`, `maySelectDelivery` (country codes array) (optional)
+- `timeout` (optional): `Date` or ISO 8601 string, defaults to now + 30 minutes
+- `threeDSReqAuthMethod` (optional): `'01'` guest, `'02'` registered, `'05'` third-party registered (recurring and token default to `'02'`)
 - `redirectUrl` (optional): Override the `SIMPLEPAY_REDIRECT_URL` env variable
 - `urls` (optional): `{ success, fail, cancel, timeout }` return URLs per outcome, sent instead of `url` (then `SIMPLEPAY_REDIRECT_URL` is not needed; all `https` in production)
 
