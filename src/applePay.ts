@@ -1,6 +1,5 @@
-import crypto from 'crypto'
 import { ApplePayChargeData, ApplePayMerchantSession, ApplePayStartData, SimplePayApplePayChargeRequestBody, SimplePayApplePayChargeResponse, SimplePayApplePayStartRequestBody, SimplePayApplePayStartResponse } from './types'
-import { getSimplePayCredentials, simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
+import { simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
 
 const MAX_APPLE_PAY_TOKEN_LENGTH = 100_000
 const APPLE_PAY_SUCCESS = 'STATUS_SUCCESS'
@@ -50,15 +49,9 @@ const startApplePay = async (paymentData: ApplePayStartData) => {
         throw new Error('Apple Pay does not support HUF_SZEP')
     }
 
-    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
-
     const requestBody: SimplePayApplePayStartRequestBody = {
-        salt: crypto.randomBytes(16).toString('hex'),
-        merchant: merchantId,
         orderRef: paymentData.orderRef,
-        currency,
         domain: paymentData.domain,
-        sdkVersion,
         total: String(paymentData.total),
         customerEmail: paymentData.customerEmail,
         language: paymentData.language || 'HU',
@@ -91,15 +84,9 @@ const doApplePay = async (paymentData: ApplePayChargeData) => {
         throw new Error('Apple Pay does not support HUF_SZEP')
     }
 
-    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
-
     const requestBody: SimplePayApplePayChargeRequestBody = {
-        salt: crypto.randomBytes(16).toString('hex'),
-        merchant: merchantId,
         transactionId,
         applePayToken: paymentData.applePayToken,
-        sdkVersion,
-        currency,
     }
 
     const response = await simplePayRequest<SimplePayApplePayChargeResponse>('doapplepay', currency, requestBody)

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ENDPOINTS, generateSignature, getApiUrl, simplePayRequest } from './utils'
+import { ENDPOINTS, Endpoint, generateSignature, getApiUrl, simplePayRequest } from './utils'
 
 const mockFetch = ({ body, ok = true, status = ok ? 200 : 500, signature }: { body: object, ok?: boolean, status?: number, signature?: string | null }) => {
     const responseText = JSON.stringify(body)
@@ -70,5 +70,45 @@ describe('simplePayRequest', () => {
         mockFetch({ body: { errorCodes: [3004], redirectUrl: 'https://3ds.example' } })
         await expect(simplePayRequest('dogooglepay', 'HUF', {}, { acceptErrorResponse: () => true }))
             .resolves.toMatchObject({ redirectUrl: 'https://3ds.example' })
+    })
+})
+
+describe('simplePayRequest merchant fields', () => {
+    beforeEach(() => {
+        process.env.SIMPLEPAY_MERCHANT_ID_HUF_SZEP = 'szepId'
+        process.env.SIMPLEPAY_MERCHANT_KEY_HUF_SZEP = 'testKey'
+        delete process.env.SIMPLEPAY_PRODUCTION
+    })
+
+    afterEach(() => {
+        delete process.env.SIMPLEPAY_MERCHANT_ID_HUF_SZEP
+        delete process.env.SIMPLEPAY_MERCHANT_KEY_HUF_SZEP
+    })
+
+    const sentBody = (call = 0) => JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[call][1].body)
+
+    it.each(Object.entries(ENDPOINTS))('/%s gets the merchant fields of the merchant account', async (endpoint, { currency }) => {
+        mockFetch({ body: {} })
+
+        await simplePayRequest(endpoint as Endpoint, 'HUF_SZEP', { own: 'field' })
+
+        const body = sentBody()
+        expect(body).toMatchObject({ merchant: 'szepId', sdkVersion: expect.stringMatching(/^SimplePay_Rrd_/), own: 'field' })
+        expect(body.salt).toMatch(/^[0-9a-f]{32}$/)
+        if (currency) {
+            // the SZÉP card account charges in HUF
+            expect(body.currency).toBe('HUF')
+        } else {
+            expect(body).not.toHaveProperty('currency')
+        }
+    })
+
+    it('sends a fresh salt on every call', async () => {
+        mockFetch({ body: {} })
+
+        await simplePayRequest('status', 'HUF_SZEP', {})
+        await simplePayRequest('status', 'HUF_SZEP', {})
+
+        expect(sentBody(0).salt).not.toBe(sentBody(1).salt)
     })
 })

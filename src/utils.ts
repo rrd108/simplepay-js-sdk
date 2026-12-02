@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { CURRENCIES, Currency, ISO8601DateString, PaymentData, SimplePayAPIResult, SimplePayResult, SimplePayUrls, StartPaymentConfig } from "./types"
+import { CURRENCIES, Currency, ISO8601DateString, PaymentData, SimplePayAPIResult, SimplePayMerchantFields, SimplePayResult, SimplePayUrls, StartPaymentConfig, WireCurrency } from "./types"
 
 export const simplepayLogger = (...args: any[]) => {
     if (process.env.SIMPLEPAY_LOGGER !== 'true') {
@@ -14,24 +14,28 @@ const SIMPLEPAY_SANDBOX_URL = 'https://sandbox.simplepay.hu/payment/v2'
 const SDK_VERSION = 'SimplePay_Rrd_1.2.0'
 
 // Every SimplePay v2 endpoint the SDK calls, spelled as in the official docs.
+// `currency`: the request body carries the transaction currency.
 export const ENDPOINTS = {
-    start: '/start',
-    dorecurring: '/dorecurring',
-    cardcancel: '/cardcancel',
-    dogooglepay: '/dogooglepay',
-    startapplepay: '/startapplepay',
-    doapplepay: '/doapplepay',
-    status: '/status',
-    query: '/query',
-    refund: '/refund',
+    start: { path: '/start', currency: true },
+    dorecurring: { path: '/dorecurring', currency: true },
+    cardcancel: { path: '/cardcancel', currency: false },
+    dogooglepay: { path: '/dogooglepay', currency: true },
+    startapplepay: { path: '/startapplepay', currency: true },
+    doapplepay: { path: '/doapplepay', currency: true },
+    status: { path: '/status', currency: false },
+    query: { path: '/query', currency: false },
+    refund: { path: '/refund', currency: true },
 } as const
 
 export type Endpoint = keyof typeof ENDPOINTS
 
 export const getApiUrl = (endpoint: Endpoint) => {
     const baseUrl = process.env.SIMPLEPAY_PRODUCTION === 'true' ? SIMPLEPAY_API_URL : SIMPLEPAY_SANDBOX_URL
-    return baseUrl + ENDPOINTS[endpoint]
+    return baseUrl + ENDPOINTS[endpoint].path
 }
+
+// The currency SimplePay expects in a request body: the SZÉP card account charges in HUF.
+export const toWireCurrency = (currency: Currency) => currency.replace('_SZEP', '') as WireCurrency
 
 export const getSimplePayConfig = (currency: Currency) => {
     if (!CURRENCIES.includes(currency)) {
@@ -190,8 +194,10 @@ export interface SimplePayRequestOptions<TResponse> {
 /**
  * Sends a signed request to a SimplePay v2 endpoint and returns the verified response.
  *
- * The merchant key comes from the currency. The response must carry a valid signature;
- * a signed response with errorCodes throws unless `acceptErrorResponse` accepts it.
+ * `currency` picks the merchant account. The request adds the merchant fields (salt, merchant id,
+ * SDK version) and, for endpoints that carry one, the currency; `requestBody` holds only the
+ * endpoint's own fields. The response must carry a valid signature; a signed response with
+ * errorCodes throws unless `acceptErrorResponse` accepts it.
  */
 export const simplePayRequest = async <TResponse extends object, TRequest extends object = object>(
     endpoint: Endpoint,
@@ -199,12 +205,22 @@ export const simplePayRequest = async <TResponse extends object, TRequest extend
     requestBody: TRequest,
     options: SimplePayRequestOptions<TResponse> = {},
 ): Promise<TResponse> => {
-    const { merchantKey } = getSimplePayCredentials(currency)
+    const { merchantKey, merchantId, sdkVersion } = getSimplePayCredentials(currency)
     const apiUrl = getApiUrl(endpoint)
-    const bodyString = prepareRequestBody(requestBody)
+    const merchantFields: SimplePayMerchantFields = {
+        salt: crypto.randomBytes(16).toString('hex'),
+        merchant: merchantId,
+        sdkVersion,
+    }
+    const body = {
+        ...merchantFields,
+        ...(ENDPOINTS[endpoint].currency ? { currency: toWireCurrency(currency) } : {}),
+        ...requestBody,
+    }
+    const bodyString = prepareRequestBody(body)
     const signature = generateSignature(bodyString, merchantKey)
     const logName = `SimplePay/request/${endpoint}`
-    simplepayLogger({ function: logName, apiUrl, orderRef: (requestBody as { orderRef?: string }).orderRef })
+    simplepayLogger({ function: logName, apiUrl, merchantId, orderRef: (requestBody as { orderRef?: string }).orderRef })
 
     const response = await fetch(apiUrl, {
         method: 'POST',

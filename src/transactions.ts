@@ -1,6 +1,5 @@
-import crypto from 'crypto'
-import { Currency, RefundData, SimplePayQueryRequestBody, SimplePayQueryResponse, SimplePayRefundRequestBody, SimplePayRefundResponse, SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionIdentifier, TransactionQuery, TransactionStatusQuery } from './types'
-import { getSimplePayCredentials, simplePayRequest, simplepayLogger, toTransactionId } from './utils'
+import { RefundData, SimplePayQueryRequestBody, SimplePayQueryResponse, SimplePayRefundRequestBody, SimplePayRefundResponse, SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionIdentifier, TransactionQuery, TransactionStatusQuery } from './types'
+import { simplePayRequest, simplepayLogger, toTransactionId } from './utils'
 
 // The one identifier the caller passed, as SimplePay expects it in the request body.
 const toIdentifierBody = (identifier: TransactionIdentifier) => {
@@ -21,13 +20,9 @@ const toIdentifierBody = (identifier: TransactionIdentifier) => {
 const getTransactionStatus = async (query: TransactionStatusQuery) => {
     const identifier = toIdentifierBody(query)
     const currency = query.currency || 'HUF'
-    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
     simplepayLogger({ function: 'SimplePay/getTransactionStatus', ...identifier })
 
     const requestBody: SimplePayStatusRequestBody = {
-        salt: crypto.randomBytes(16).toString('hex'),
-        merchant: merchantId,
-        sdkVersion,
         ...identifier,
     }
 
@@ -46,13 +41,9 @@ const queryTransactions = async <Q extends TransactionQuery>(query: Q): Promise<
     }
 
     const currency = query.currency || 'HUF'
-    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
     simplepayLogger({ function: 'SimplePay/queryTransactions', transactionIds, orderRefs })
 
     const requestBody: SimplePayQueryRequestBody = {
-        salt: crypto.randomBytes(16).toString('hex'),
-        merchant: merchantId,
-        sdkVersion,
     }
     if (transactionIds.length) {
         requestBody.transactionIds = transactionIds
@@ -83,15 +74,10 @@ const refund = async (refundData: RefundData) => {
     }
 
     const currency = refundData.currency || 'HUF'
-    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
     simplepayLogger({ function: 'SimplePay/refund', ...identifier, refundTotal })
 
     const requestBody: SimplePayRefundRequestBody = {
-        salt: crypto.randomBytes(16).toString('hex'),
-        merchant: merchantId,
-        sdkVersion,
         ...identifier,
-        currency: currency.replace('_SZEP', '') as Currency,
         refundTotal,
     }
 

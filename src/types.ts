@@ -116,11 +116,19 @@ export interface TokenPaymentData extends Omit<PaymentData, 'method' | StartOnly
     token: string
 }
 
-export interface SimplePayRequestBody extends Omit<PaymentData, 'total' | 'timeout'> {
-    total: string
+// The currency as sent to SimplePay; HUF_SZEP goes out as HUF.
+export type WireCurrency = Exclude<Currency, 'HUF_SZEP'>
+
+// Added to every request by simplePayRequest; the request body types below leave them out,
+// together with `currency`, which simplePayRequest adds for the endpoints that carry it.
+export interface SimplePayMerchantFields {
     salt: string
     merchant: string
     sdkVersion: string
+}
+
+export interface SimplePayRequestBody extends Omit<PaymentData, 'total' | 'timeout' | 'currency'> {
+    total: string
     methods: PaymentMethod[]
     timeout: string
     url?: string
@@ -141,10 +149,7 @@ export interface SimplePayTokenRequestBody extends SimplePayRequestBody {
 }
 
 export interface SimplePayCancelCardRequestBody {
-    salt: string
     cardId: string
-    merchant: string
-    sdkVersion: string
 }
 
 export interface GooglePayPaymentData {
@@ -158,11 +163,7 @@ export interface GooglePayPaymentData {
 }
 
 export interface SimplePayGooglePayRequestBody {
-    salt: string
-    merchant: string
     googlePayToken: string
-    sdkVersion: string
-    currency: Currency
     total: string
     type: 'CIT'
     orderRef: string
@@ -229,12 +230,8 @@ export interface ApplePayMerchantSession {
 }
 
 export interface SimplePayApplePayStartRequestBody {
-    salt: string
-    merchant: string
     orderRef: string
-    currency: Currency
     domain: string
-    sdkVersion: string
     total: string
     customerEmail: string
     language: Language
@@ -255,12 +252,8 @@ export interface SimplePayApplePayStartResponse {
 }
 
 export interface SimplePayApplePayChargeRequestBody {
-    salt: string
-    merchant: string
     transactionId: number
     applePayToken: string
-    sdkVersion: string
-    currency: Currency
 }
 
 export interface SimplePayApplePayChargeResponse {
@@ -331,9 +324,6 @@ export type TransactionStatusQuery = {
 } & TransactionIdentifier
 
 export interface SimplePayStatusRequestBody {
-    salt: string
-    merchant: string
-    sdkVersion: string
     transactionId?: number
     orderRef?: string
 }
@@ -359,9 +349,6 @@ export interface TransactionQuery {
 }
 
 export interface SimplePayQueryRequestBody {
-    salt: string
-    merchant: string
-    sdkVersion: string
     transactionIds?: string[]
     orderRefs?: string[]
     detailed?: boolean
@@ -441,10 +428,6 @@ export type RefundData = {
 } & TransactionIdentifier
 
 export interface SimplePayRefundRequestBody {
-    salt: string
-    merchant: string
-    sdkVersion: string
-    currency: Currency
     refundTotal: number
     transactionId?: number
     orderRef?: string
