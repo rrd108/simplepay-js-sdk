@@ -110,6 +110,7 @@ const initiatePayment = async () => {
 - `method` (optional): `'CARD'` | `'WIRE'` (defaults to `'CARD'`)
 - `invoice` (optional): Billing address object
 - `redirectUrl` (optional): Override the `SIMPLEPAY_REDIRECT_URL` env variable
+- `urls` (optional): `{ success, fail, cancel, timeout }` return URLs per outcome, sent instead of `url` (then `SIMPLEPAY_REDIRECT_URL` is not needed; all `https` in production)
 
 **Response:** Contains `paymentUrl` to redirect the customer to.
 
@@ -342,6 +343,8 @@ const initiateRecurring = async () => {
 - `recurring.times` (required): Number of tokens/payment occurrences
 - `recurring.until` (required): End date in ISO 8601 format
 - `recurring.maxAmount` (required): Maximum recurring payment amount
+
+The optional second argument takes `redirectUrl` or `urls`, like `startPayment`. `startTokenPayment` takes an optional `{ redirectUrl }` second argument.
 
 **Important:** Save the returned `tokens` array to your database for later token payments.
 

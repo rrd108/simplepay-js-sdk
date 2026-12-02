@@ -30,6 +30,7 @@ try {
 | `Unsupported currency: XYZ` | `currency` is not `HUF`, `HUF_SZEP`, `EUR` or `USD` | Use a supported currency |
 | `Missing merchant key` | An empty secret key was used for signing | Check the key variable; for the IPN, the `merchantKey` argument |
 | `SimplePay return url must be absolute https in production` | In production the return URL is missing or not `https` | Set `SIMPLEPAY_REDIRECT_URL` or `redirectUrl` to `https://…` |
+| `SimplePay return urls must be absolute https in production` | In production an `urls` entry is missing or not `https` | Make all four `urls` entries `https://…` |
 | `SimplePay API error: 401` (or another HTTP status) | SimplePay answered with a non-2xx status | Check the keys and the sandbox/production setting |
 | `Missing response signature` | SimplePay's response has no `Signature` header | Often a wrong endpoint or a proxy; turn on `SIMPLEPAY_LOGGER` |
 | `Invalid response signature` | The response or back-URL signature doesn't match | Wrong key (sandbox/live mix-up, another currency), or tampered `r`/`s` |

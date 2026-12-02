@@ -20,13 +20,14 @@ Server functions read the keys from [environment variables](./environment). Type
 ### `startPayment`
 
 ```ts
-startPayment(paymentData: PaymentData, config?: PaymentConfig): Promise<SimplePayResponse>
+startPayment(paymentData: PaymentData, config?: StartPaymentConfig): Promise<SimplePayResponse>
 ```
 
 Starts a one-time payment (`POST /start`). Redirect the customer to the returned `paymentUrl`.
 
 - `paymentData`: [`PaymentData`](./types#paymentdata)
 - `config.redirectUrl`: return URL for this payment (default: `SIMPLEPAY_REDIRECT_URL`)
+- `config.urls`: `{ success, fail, cancel, timeout }`, a separate URL per outcome; when given, it is sent instead of `url`
 - Defaults: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, 30-minute timeout
 - Guide: [One-time payment](../guide/one-time-payment)
 
@@ -62,22 +63,22 @@ Handles an IPN: verifies the signature, inserts `receiveDate`, signs the respons
 ### `startRecurringPayment`
 
 ```ts
-startRecurringPayment(paymentData: RecurringPaymentData): Promise<SimplePayRecurringResponse>
+startRecurringPayment(paymentData: RecurringPaymentData, config?: StartPaymentConfig): Promise<SimplePayRecurringResponse>
 ```
 
 Payment with card registration (`POST /start`). The response's `tokens` array is needed for later charges.
 
-- No `config` argument: the return URL is always `SIMPLEPAY_REDIRECT_URL`.
+- `config`: `redirectUrl` or `urls`, as for `startPayment`.
 - Always `CARD`, `threeDSReqAuthMethod: '02'`.
 - `recurring` defaults for falsy fields: `times: 3`, `until`: about 180 days, `maxAmount: 12000`.
 
 ### `startTokenPayment`
 
 ```ts
-startTokenPayment(paymentData: TokenPaymentData): Promise<SimplePayTokenResponse>
+startTokenPayment(paymentData: TokenPaymentData, config?: PaymentConfig): Promise<SimplePayTokenResponse>
 ```
 
-Charges a stored token without the customer (`POST /dorecurring`, `type: 'MIT'`). `method` must be `'CARD'`.
+Charges a stored token without the customer (`POST /dorecurring`, `type: 'MIT'`). `method` must be `'CARD'`. `config.redirectUrl` overrides `SIMPLEPAY_REDIRECT_URL`.
 
 ### `cancelCard`
 

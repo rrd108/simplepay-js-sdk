@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayResult } from "./types"
+import { CURRENCIES, Currency, ISO8601DateString, SimplePayAPIResult, SimplePayResult, SimplePayUrls, StartPaymentConfig } from "./types"
 
 export const simplepayLogger = (...args: any[]) => {
     if (process.env.SIMPLEPAY_LOGGER !== 'true') {
@@ -86,6 +86,21 @@ export const resolveRedirectUrl = (redirectUrl?: string) => {
     }
 
     return url
+}
+
+// The return url part of a /start body: the urls object when given, otherwise the single url.
+export const resolveReturnUrls = (config: StartPaymentConfig): { url: string } | { urls: SimplePayUrls } => {
+    if (!config.urls) {
+        return { url: resolveRedirectUrl(config.redirectUrl) }
+    }
+
+    const { success, fail, cancel, timeout } = config.urls
+    const urls = { success, fail, cancel, timeout }
+    if (process.env.SIMPLEPAY_PRODUCTION === 'true' && !Object.values(urls).every(url => typeof url === 'string' && isAbsoluteHttpsUrl(url))) {
+        throw new Error('SimplePay return urls must be absolute https in production')
+    }
+
+    return { urls }
 }
 
 // escaping slashes for the request body to prevent strange SimplePay API errors (eg Missing Signature)

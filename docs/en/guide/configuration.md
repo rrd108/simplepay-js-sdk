@@ -43,7 +43,7 @@ Sandbox and live accounts have different keys. Swap the keys when you go live.
 SIMPLEPAY_REDIRECT_URL=https://example.com/payment/back
 ```
 
-SimplePay sends the customer back here with the `r` and `s` parameters. For one-time payments and Google Pay you can also pass a per-payment `redirectUrl` option, which overrides the variable.
+SimplePay sends the customer back here with the `r` and `s` parameters. For one-time and recurring payments, token charges and Google Pay you can also pass a per-payment `redirectUrl` option, which overrides the variable. The `urls` option of `startPayment` and `startRecurringPayment` sets a separate address per outcome; then the variable is not needed.
 
 | Environment | When not set | When not `https` |
 |---|---|---|

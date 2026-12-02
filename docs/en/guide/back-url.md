@@ -5,7 +5,7 @@ description: 'Verify the SimplePay back URL r and s parameters in Node.js with g
 
 # Back URL handling
 
-After the payment (or when the customer cancels, or time runs out) SimplePay redirects the customer to `redirectUrl` / `SIMPLEPAY_REDIRECT_URL` with two query parameters:
+After the payment (or when the customer cancels, or time runs out) SimplePay redirects the customer to `redirectUrl` / `SIMPLEPAY_REDIRECT_URL` (or the matching `urls` entry) with two query parameters:
 
 ```
 https://example.com/payment/back?r=eyJyIjowLCJ0Ijo1MDQy...&s=El%2Bq...

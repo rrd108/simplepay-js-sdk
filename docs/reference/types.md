@@ -9,7 +9,7 @@ A `simplepay-js-sdk` ezeket a típusokat exportálja:
 
 ```ts
 import type {
-  Currency, Language, PaymentMethod,
+  Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls,
   GooglePayPaymentData, SimplePayGooglePayResponse,
   ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
@@ -20,7 +20,7 @@ import type {
 } from 'simplepay-js-sdk'
 ```
 
-A bemeneti típusok (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`, `PaymentConfig`) a csomag gyökeréből nem exportáltak, de a függvények paramétereiből levezethetők:
+A bemeneti típusok (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`) a csomag gyökeréből nem exportáltak, de a függvények paramétereiből levezethetők:
 
 ```ts
 import { startPayment } from 'simplepay-js-sdk'
@@ -66,6 +66,23 @@ interface PaymentData {
 ```ts
 interface PaymentConfig {
   redirectUrl?: string
+}
+```
+
+### StartPaymentConfig
+
+A `startPayment` és a `startRecurringPayment` második paramétere. Ha az `urls` meg van adva, a `url` helyett ez megy el.
+
+```ts
+interface StartPaymentConfig extends PaymentConfig {
+  urls?: SimplePayUrls
+}
+
+interface SimplePayUrls {
+  success: string
+  fail: string
+  cancel: string
+  timeout: string
 }
 ```
 

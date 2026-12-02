@@ -46,6 +46,19 @@ export interface PaymentConfig {
     redirectUrl?: string
 }
 
+// Separate return urls per outcome; SimplePay uses these instead of the single url.
+export interface SimplePayUrls {
+    success: string
+    fail: string
+    cancel: string
+    timeout: string
+}
+
+export interface StartPaymentConfig extends PaymentConfig {
+    // When given, it is sent instead of url, and redirectUrl / SIMPLEPAY_REDIRECT_URL are not needed.
+    urls?: SimplePayUrls
+}
+
 export type ISO8601DateString = string
 export interface Recurring {
     times: number,
@@ -70,7 +83,8 @@ export interface SimplePayRequestBody extends Omit<PaymentData, 'total'> {
     sdkVersion: string
     methods: PaymentMethod[]
     timeout: string
-    url: string
+    url?: string
+    urls?: SimplePayUrls
 }
 
 export interface SimplePayRecurringRequestBody extends SimplePayRequestBody {

@@ -5,7 +5,7 @@ description: 'A SimplePay back URL r és s paraméterének ellenőrzése Node.js
 
 # Visszairányítás (back URL)
 
-Fizetés után (vagy ha a vásárló megszakítja, illetve lejár az idő) a SimplePay visszairányítja a vásárlót a `redirectUrl` / `SIMPLEPAY_REDIRECT_URL` címre, két query paraméterrel:
+Fizetés után (vagy ha a vásárló megszakítja, illetve lejár az idő) a SimplePay visszairányítja a vásárlót a `redirectUrl` / `SIMPLEPAY_REDIRECT_URL` címre (vagy a megfelelő `urls` címre), két query paraméterrel:
 
 ```
 https://pelda.hu/fizetes/vissza?r=eyJyIjowLCJ0Ijo1MDQy...&s=El%2Bq...

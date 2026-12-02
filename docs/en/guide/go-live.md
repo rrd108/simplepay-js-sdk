@@ -10,7 +10,7 @@ description: 'What to check before switching your SimplePay Node.js integration 
 - [ ] `SIMPLEPAY_PRODUCTION=true` (exactly this text)
 - [ ] The **live** `SIMPLEPAY_MERCHANT_ID_*` and `SIMPLEPAY_MERCHANT_KEY_*` values are set, not the sandbox ones
 - [ ] `SIMPLEPAY_REDIRECT_URL` is an absolute `https` URL (the SDK throws in production if not)
-- [ ] Every per-payment `redirectUrl` is `https` too
+- [ ] Every per-payment `redirectUrl` and `urls` entry is `https` too
 - [ ] `SIMPLEPAY_LOGGER` is off
 - [ ] The secret keys are not in the repo, the client bundle or the logs
 

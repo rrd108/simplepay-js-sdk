@@ -20,13 +20,14 @@ A szerveroldali függvények a [környezeti változókból](./environment) olvas
 ### `startPayment`
 
 ```ts
-startPayment(paymentData: PaymentData, config?: PaymentConfig): Promise<SimplePayResponse>
+startPayment(paymentData: PaymentData, config?: StartPaymentConfig): Promise<SimplePayResponse>
 ```
 
 Egyszeri fizetést indít (`POST /start`). A visszakapott `paymentUrl`-re kell irányítani a vásárlót.
 
 - `paymentData`: [`PaymentData`](./types#paymentdata)
 - `config.redirectUrl`: visszairányítási cím ehhez a fizetéshez (alapértelmezett: `SIMPLEPAY_REDIRECT_URL`)
+- `config.urls`: `{ success, fail, cancel, timeout }`, kimenetenként külön cím; ha megadod, `url` helyett ez megy el
 - Alapértékek: `currency: 'HUF'`, `language: 'HU'`, `method: 'CARD'`, lejárat 30 perc
 - Útmutató: [Egyszeri fizetés](../guide/one-time-payment)
 
@@ -62,22 +63,22 @@ IPN feldolgozása: aláírás-ellenőrzés, `receiveDate` beszúrása, válasz a
 ### `startRecurringPayment`
 
 ```ts
-startRecurringPayment(paymentData: RecurringPaymentData): Promise<SimplePayRecurringResponse>
+startRecurringPayment(paymentData: RecurringPaymentData, config?: StartPaymentConfig): Promise<SimplePayRecurringResponse>
 ```
 
 Fizetés kártyaregisztrációval (`POST /start`). A válasz `tokens` tömbje a későbbi terhelésekhez kell.
 
-- Nincs `config` paraméter: a visszairányítás mindig `SIMPLEPAY_REDIRECT_URL`.
+- `config`: `redirectUrl` vagy `urls`, mint a `startPayment`-nél.
 - Mindig `CARD`, `threeDSReqAuthMethod: '02'`.
 - `recurring` alapértékek hamis értékű mezőkre: `times: 3`, `until`: kb. 180 nap, `maxAmount: 12000`.
 
 ### `startTokenPayment`
 
 ```ts
-startTokenPayment(paymentData: TokenPaymentData): Promise<SimplePayTokenResponse>
+startTokenPayment(paymentData: TokenPaymentData, config?: PaymentConfig): Promise<SimplePayTokenResponse>
 ```
 
-Terhelés tárolt tokennel, a vásárló közreműködése nélkül (`POST /dorecurring`, `type: 'MIT'`). A `method` csak `'CARD'` lehet.
+Terhelés tárolt tokennel, a vásárló közreműködése nélkül (`POST /dorecurring`, `type: 'MIT'`). A `method` csak `'CARD'` lehet. A `config.redirectUrl` felülírja a `SIMPLEPAY_REDIRECT_URL`-t.
 
 ### `cancelCard`
 

@@ -10,7 +10,7 @@ description: 'Mit ellenőrizz, mielőtt élesre kapcsolod a SimplePay integráci
 - [ ] `SIMPLEPAY_PRODUCTION=true` (pontosan ez a szöveg)
 - [ ] Az **éles** `SIMPLEPAY_MERCHANT_ID_*` és `SIMPLEPAY_MERCHANT_KEY_*` értékek vannak beállítva, nem a sandboxé
 - [ ] `SIMPLEPAY_REDIRECT_URL` abszolút `https` cím (élesben az SDK hibát dob, ha nem az)
-- [ ] Minden fizetésenkénti `redirectUrl` is `https`
+- [ ] Minden fizetésenkénti `redirectUrl` és `urls` cím is `https`
 - [ ] `SIMPLEPAY_LOGGER` ki van kapcsolva
 - [ ] A titkos kulcsok nincsenek a repóban, a kliensoldali bundle-ben vagy a logokban
 

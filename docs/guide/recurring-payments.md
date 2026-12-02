@@ -49,7 +49,7 @@ await saveTokens(customerId, response.tokens, response.transactionId)
 Különbségek a `startPayment`-hez képest:
 
 - Csak kártyás (`CARD`) lehet, a `method` mezőt figyelmen kívül hagyja.
-- **Nincs második (`config`) paramétere**: a visszairányítási cím mindig a `SIMPLEPAY_REDIRECT_URL`.
+- A második (`config`) paraméter ugyanaz, mint a `startPayment`-nél: `redirectUrl` vagy `urls`. A `startTokenPayment` is elfogad `{ redirectUrl }` configot.
 - A kérésben `threeDSReqAuthMethod: '02'` megy (regisztrált felhasználó). Ez jelenleg fix érték, lásd [#5](https://github.com/rrd108/simplepay-js-sdk/issues/5).
 - Ha a `recurring` valamelyik mezője hamis értékű (`0`, `''`), az SDK alapértéket használ: `times: 3`, `until`: kb. 180 nap múlva, `maxAmount: 12000`. A típus mindhárom mezőt kötelezőnek jelöli.
 

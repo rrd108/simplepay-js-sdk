@@ -1,8 +1,8 @@
 import crypto from 'crypto'
-import { Currency, PaymentConfig, PaymentData, SimplePayRequestBody, SimplePayResponse } from './types'
-import { simplepayLogger, getSimplePayCredentials, toISO8601DateString, simplePayRequest, resolveRedirectUrl } from './utils'
+import { Currency, StartPaymentConfig, PaymentData, SimplePayRequestBody, SimplePayResponse } from './types'
+import { simplepayLogger, getSimplePayCredentials, toISO8601DateString, simplePayRequest, resolveReturnUrls } from './utils'
 
-const startPayment = async (paymentData: PaymentData, config: PaymentConfig = {}) => {
+const startPayment = async (paymentData: PaymentData, config: StartPaymentConfig = {}) => {
     simplepayLogger({ function: 'SimplePay/startPayment', orderRef: paymentData.orderRef })
     const currency = paymentData.currency || 'HUF'
     const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
@@ -19,7 +19,7 @@ const startPayment = async (paymentData: PaymentData, config: PaymentConfig = {}
         methods: [paymentData.method || 'CARD'],
         total: String(paymentData.total),
         timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
-        url: resolveRedirectUrl(config.redirectUrl),
+        ...resolveReturnUrls(config),
         invoice: paymentData.invoice,
     }
 

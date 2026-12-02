@@ -9,7 +9,7 @@ description: 'simplepay-js-sdk TypeScript types from the source: PaymentData, Re
 
 ```ts
 import type {
-  Currency, Language, PaymentMethod,
+  Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls,
   GooglePayPaymentData, SimplePayGooglePayResponse,
   ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
@@ -20,7 +20,7 @@ import type {
 } from 'simplepay-js-sdk'
 ```
 
-The input types (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`, `PaymentConfig`) are not exported from the package root, but you can derive them from the function parameters:
+The input types (`PaymentData`, `RecurringPaymentData`, `TokenPaymentData`) are not exported from the package root, but you can derive them from the function parameters:
 
 ```ts
 import { startPayment } from 'simplepay-js-sdk'
@@ -66,6 +66,23 @@ interface PaymentData {
 ```ts
 interface PaymentConfig {
   redirectUrl?: string
+}
+```
+
+### StartPaymentConfig
+
+The second argument of `startPayment` and `startRecurringPayment`. When `urls` is given, it is sent instead of `url`.
+
+```ts
+interface StartPaymentConfig extends PaymentConfig {
+  urls?: SimplePayUrls
+}
+
+interface SimplePayUrls {
+  success: string
+  fail: string
+  cancel: string
+  timeout: string
 }
 ```
 

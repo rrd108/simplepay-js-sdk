@@ -61,11 +61,25 @@ return Response.redirect(response.paymentUrl, 303)
 | `method` | `'CARD' \| 'WIRE'` | no | Card or wire transfer. Default `CARD`. |
 | `invoice` | object | no | Billing data, see [Types](../reference/types#paymentdata). |
 
-Second argument (`PaymentConfig`, optional):
+Second argument (`StartPaymentConfig`, optional):
 
 | Field | Type | Description |
 |---|---|---|
 | `redirectUrl` | `string` | Return URL for this payment. Must be absolute `https` in production. |
+| `urls` | `{ success, fail, cancel, timeout }` | A separate return URL per outcome. When given, it is sent instead of `url`, and neither `redirectUrl` nor `SIMPLEPAY_REDIRECT_URL` is needed. In production all four must be absolute `https`. |
+
+```ts
+await startPayment(paymentData, {
+  urls: {
+    success: 'https://example.com/payment/success',
+    fail: 'https://example.com/payment/fail',
+    cancel: 'https://example.com/payment/cancel',
+    timeout: 'https://example.com/payment/timeout',
+  },
+})
+```
+
+The customer arrives at each of them with the same `r` and `s` parameters, which [`getPaymentResponse`](./back-url) verifies.
 
 Supported languages: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`, `PL`, `RO`, `RU`, `SK`, `TR`, `ZH`.
 
@@ -74,7 +88,7 @@ Supported languages: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`,
 - `salt`: 16 random bytes, hex
 - `merchant`: the currency's `SIMPLEPAY_MERCHANT_ID_*`
 - `timeout`: now + 30 minutes, ISO 8601
-- `url`: `redirectUrl` or `SIMPLEPAY_REDIRECT_URL`
+- `url`: `redirectUrl` or `SIMPLEPAY_REDIRECT_URL` (when there is no `urls`)
 - `sdkVersion`, `methods`
 - `Signature` HTTP header: HMAC-SHA384, Base64, over the request body
 

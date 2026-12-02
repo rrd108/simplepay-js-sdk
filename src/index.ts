@@ -3,11 +3,11 @@ import { startGooglePay } from './googlePay'
 import { startPayment } from './oneTime'
 import { startRecurringPayment, startTokenPayment, cancelCard } from './recurring'
 import { getTransactionStatus, queryTransactions, refund } from './transactions'
-import type { Currency, Language, PaymentMethod, GooglePayPaymentData, ApplePayStartData, ApplePayChargeData, SimplePayResponse, SimplePayGooglePayResponse, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse, SimplePayResult, SimplePayIPNResponse, TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse, TransactionQuery, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, QueriedTransactionOf, QueriedAddress, TransactionRefund, SimplePayQueryResponse, TransactionIdentifier, RefundData, SimplePayRefundResponse } from './types'
+import type { Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls, GooglePayPaymentData, ApplePayStartData, ApplePayChargeData, SimplePayResponse, SimplePayGooglePayResponse, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse, SimplePayResult, SimplePayIPNResponse, TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse, TransactionQuery, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, QueriedTransactionOf, QueriedAddress, TransactionRefund, SimplePayQueryResponse, TransactionIdentifier, RefundData, SimplePayRefundResponse } from './types'
 import { checkSignature, generateSignature, getPaymentResponse, handleIpnRequest, toISO8601DateString } from './utils'
 
 export {
-    Currency, Language, PaymentMethod,
+    Currency, Language, PaymentMethod, PaymentConfig, StartPaymentConfig, SimplePayUrls,
     GooglePayPaymentData, SimplePayGooglePayResponse,
     ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
     SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse, SimplePayResult, SimplePayIPNResponse,

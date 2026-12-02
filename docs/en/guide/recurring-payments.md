@@ -49,7 +49,7 @@ await saveTokens(customerId, response.tokens, response.transactionId)
 Differences from `startPayment`:
 
 - Card (`CARD`) only; the `method` field is ignored.
-- **No second (`config`) argument**: the return URL is always `SIMPLEPAY_REDIRECT_URL`.
+- The second (`config`) argument is the same as for `startPayment`: `redirectUrl` or `urls`. `startTokenPayment` also accepts a `{ redirectUrl }` config.
 - The request sends `threeDSReqAuthMethod: '02'` (registered user). This is fixed for now, see [#5](https://github.com/rrd108/simplepay-js-sdk/issues/5).
 - If a `recurring` field is falsy (`0`, `''`), the SDK uses a default: `times: 3`, `until`: about 180 days from now, `maxAmount: 12000`. The type marks all three fields as required.
 

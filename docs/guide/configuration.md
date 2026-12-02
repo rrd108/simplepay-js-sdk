@@ -43,7 +43,7 @@ A sandbox és az éles fiók kulcsai különböznek. Élesítéskor a kulcsokat 
 SIMPLEPAY_REDIRECT_URL=https://pelda.hu/fizetes/vissza
 ```
 
-Ide küldi vissza a SimplePay a vásárlót az `r` és `s` paraméterrel. Egyszeri fizetésnél, Google Pay-nél fizetésenként is megadható a `redirectUrl` opcióval, ami felülírja a környezeti változót.
+Ide küldi vissza a SimplePay a vásárlót az `r` és `s` paraméterrel. Egyszeri és ismétlődő fizetésnél, tokenes terhelésnél és Google Pay-nél fizetésenként is megadható a `redirectUrl` opcióval, ami felülírja a környezeti változót. A `startPayment` és a `startRecurringPayment` `urls` opciójával kimenetenként külön cím adható meg; ilyenkor a változóra nincs szükség.
 
 | Környezet | Ha nincs megadva | Ha nem `https` |
 |---|---|---|

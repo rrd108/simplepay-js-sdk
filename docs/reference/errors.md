@@ -30,6 +30,7 @@ try {
 | `Unsupported currency: XYZ` | A `currency` nem `HUF`, `HUF_SZEP`, `EUR` vagy `USD` | Támogatott devizát használj |
 | `Missing merchant key` | Üres titkos kulcs került aláíráshoz | Ellenőrizd a kulcs változóját, IPN-nél a `merchantKey` paramétert |
 | `SimplePay return url must be absolute https in production` | Élesben hiányzik vagy nem `https` a visszairányítási cím | `SIMPLEPAY_REDIRECT_URL` vagy `redirectUrl` legyen `https://…` |
+| `SimplePay return urls must be absolute https in production` | Élesben az `urls` valamelyik címe hiányzik vagy nem `https` | Mind a négy `urls` cím legyen `https://…` |
 | `SimplePay API error: 401` (vagy más HTTP státusz) | A SimplePay nem 2xx választ adott | Nézd meg a kulcsokat és a sandbox/éles beállítást |
 | `Missing response signature` | A SimplePay válaszában nincs `Signature` fejléc | Gyakran rossz végpont vagy proxy; kapcsold be a `SIMPLEPAY_LOGGER`-t |
 | `Invalid response signature` | A válasz vagy a visszairányítás aláírása nem egyezik | Rossz kulcs (sandbox/éles keverése, más deviza), vagy módosított `r`/`s` |

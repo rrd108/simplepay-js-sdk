@@ -61,11 +61,25 @@ return Response.redirect(response.paymentUrl, 303)
 | `method` | `'CARD' \| 'WIRE'` | nem | Kártya vagy átutalás. Alapértelmezett: `CARD`. |
 | `invoice` | objektum | nem | Számlázási adatok, lásd [Típusok](../reference/types#paymentdata). |
 
-Második paraméter (`PaymentConfig`, opcionális):
+Második paraméter (`StartPaymentConfig`, opcionális):
 
 | Mező | Típus | Leírás |
 |---|---|---|
 | `redirectUrl` | `string` | Visszairányítási cím ehhez a fizetéshez. Élesben abszolút `https` URL kell. |
+| `urls` | `{ success, fail, cancel, timeout }` | Külön visszairányítási cím kimenetenként. Ha megadod, a `url` helyett ez megy el, és nem kell `redirectUrl` vagy `SIMPLEPAY_REDIRECT_URL`. Élesben mind a négy abszolút `https` URL legyen. |
+
+```ts
+await startPayment(paymentData, {
+  urls: {
+    success: 'https://pelda.hu/fizetes/sikeres',
+    fail: 'https://pelda.hu/fizetes/sikertelen',
+    cancel: 'https://pelda.hu/fizetes/megszakitva',
+    timeout: 'https://pelda.hu/fizetes/lejart',
+  },
+})
+```
+
+A vásárló mindegyik címre ugyanazzal az `r` és `s` paraméterrel érkezik, ezeket a [`getPaymentResponse`](./back-url) ellenőrzi.
 
 Támogatott nyelvek: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`, `PL`, `RO`, `RU`, `SK`, `TR`, `ZH`.
 
@@ -74,7 +88,7 @@ Támogatott nyelvek: `AR`, `BG`, `CS`, `DE`, `EN`, `ES`, `FR`, `IT`, `HR`, `HU`,
 - `salt`: 16 véletlen bájt hexadecimálisan
 - `merchant`: a deviza szerinti `SIMPLEPAY_MERCHANT_ID_*`
 - `timeout`: most + 30 perc, ISO 8601 formában
-- `url`: a `redirectUrl` vagy a `SIMPLEPAY_REDIRECT_URL`
+- `url`: a `redirectUrl` vagy a `SIMPLEPAY_REDIRECT_URL` (ha nincs `urls`)
 - `sdkVersion`, `methods`
 - `Signature` HTTP fejléc: HMAC-SHA384, Base64, a kérés törzsén számolva
 
