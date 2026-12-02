@@ -59,7 +59,7 @@ Source: [SimplePay – error codes](https://docs.simplepay.hu/hu/developer-tools
 |---|---|---|
 | `5100` | Invalid signature | Wrong key (sandbox key on live or the other way round, another currency's key) |
 | `5302`, `5303` | Invalid signature on the incoming request | Same as above |
-| `5321` | Format error / invalid JSON | A bad field value, for example a wrong date format in `until`; use `toISO8601DateString` |
+| `5321` | Format error / invalid JSON | A badly formatted field in the request. For dates (such as `recurring.until`) use `toISO8601DateString`. |
 
 ### Merchant
 
@@ -76,7 +76,7 @@ Source: [SimplePay – error codes](https://docs.simplepay.hu/hu/developer-tools
 | `5013` | Transaction already exists | Every payment attempt needs a new, unique `orderRef` |
 | `5101`, `5213` | Order reference missing | Pass `orderRef` |
 | `5102` | Amount missing | Pass `total` |
-| `5065` | Invalid amount | Positive amount that fits the currency (whole number for HUF) |
+| `5065` | Invalid amount | Check the `total` value |
 | `5066` | Invalid currency | Use the account's currency |
 | `5011` | Transaction not found | Check the `transactionId` (for example with `cancelCard`) |
 | `5333` | Transaction ID missing | |

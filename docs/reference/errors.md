@@ -59,7 +59,7 @@ Forrás: [SimplePay – hibakódok](https://docs.simplepay.hu/hu/developer-tools
 |---|---|---|
 | `5100` | Érvénytelen aláírás | Rossz kulcs (sandbox kulcs élesben vagy fordítva, másik deviza kulcsa) |
 | `5302`, `5303` | Hibás aláírás a beérkező kérésben | Ugyanaz, mint fent |
-| `5321` | Formátumhiba / érvénytelen JSON | Hibás mezőérték, például rossz dátumformátum az `until` mezőben; használd a `toISO8601DateString` függvényt |
+| `5321` | Formátumhiba / érvénytelen JSON | Hibás formátumú mező a kérésben. Dátumokhoz (például `recurring.until`) használd a `toISO8601DateString` függvényt. |
 
 ### Kereskedő
 
@@ -76,7 +76,7 @@ Forrás: [SimplePay – hibakódok](https://docs.simplepay.hu/hu/developer-tools
 | `5013` | A tranzakció már létezik | Minden fizetési kísérlethez új, egyedi `orderRef` kell |
 | `5101`, `5213` | Hiányzik a rendelésazonosító | Adj meg `orderRef`-et |
 | `5102` | Hiányzik az összeg | Adj meg `total`-t |
-| `5065` | Érvénytelen összeg | Pozitív, a devizának megfelelő összeg (HUF-nál egész szám) |
+| `5065` | Érvénytelen összeg | Ellenőrizd a `total` értékét |
 | `5066` | Érvénytelen pénznem | A fiókhoz tartozó devizát használd |
 | `5011` | A tranzakció nem található | Ellenőrizd a `transactionId`-t (például `cancelCard`-nál) |
 | `5333` | Hiányzó tranzakcióazonosító | |

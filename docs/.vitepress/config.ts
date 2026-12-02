@@ -262,9 +262,10 @@ export default defineConfig({
           linkText: 'Vissza a kezdőlapra',
         },
         llms: {
-          copyAsMarkdown: 'Másolás Markdownként',
-          copied: 'Kimásolva',
-          downloadAsMarkdown: 'Letöltés Markdownként',
+          copyText: 'Oldal másolása',
+          copiedText: 'Kimásolva',
+          viewMarkdownText: 'Megnyitás Markdownként',
+          openInAIText: 'Megnyitás itt: {provider}',
         },
       },
     },
