@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
 import path from 'path'
@@ -9,7 +10,7 @@ export default defineConfig({
             entryRoot: 'src',
             outDir: 'dist',
             include: ['src/**/*.ts'],
-            exclude: ['src/**/*.spec.ts'],
+            exclude: ['src/**/*.spec.ts', 'src/**/*.spec-d.ts'],
         })
     ],
     build: {
@@ -33,5 +34,9 @@ export default defineConfig({
             ],
            external: ['crypto']
         }
+    },
+    test: {
+        // *.spec-d.ts files pin the public types; tsc checks them, nothing runs
+        typecheck: { enabled: true, tsconfig: './tsconfig.typecheck.json' },
     },
 })
