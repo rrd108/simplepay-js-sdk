@@ -110,8 +110,8 @@ if (response.status === 'DISABLED') {
 }
 ```
 
-::: warning Csak HUF fiók
-A `cancelCard` mindig a `SIMPLEPAY_MERCHANT_ID_HUF` / `SIMPLEPAY_MERCHANT_KEY_HUF` párost használja. Más devizás fiókon regisztrált kártya törlését jelenleg nem támogatja.
+::: tip Nem HUF fiók
+A `cancelCard` alapértelmezésben a HUF kereskedői fiókot használja. Más devizás fiókon regisztrált kártyánál add meg a devizát is: `cancelCard(registrationTransactionId, 'EUR')`.
 :::
 
 A válasz (`SimplePayCancelCardResponse`): `salt`, `merchant`, `cardId`, `status: 'DISABLED'`, `expiry`.

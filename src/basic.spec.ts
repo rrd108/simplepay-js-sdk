@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { startPayment } from './oneTime'
 import { startRecurringPayment, startTokenPayment, cancelCard } from './recurring'
 import { generateSignature, checkSignature, getPaymentResponse } from './utils'
@@ -146,6 +146,27 @@ describe('SimplePay Basic Tests', () => {
     describe('Basic Card Cancel Test', () => {
         it('should throw error when merchant configuration is missing for card cancel', async () => {
             await expect(cancelCard('test-card-id')).rejects.toThrow('Missing SimplePay configuration')
+        })
+
+        it('signs the cancel with the merchant account of the given currency', async () => {
+            process.env.SIMPLEPAY_MERCHANT_ID_EUR = 'merchantEuroId'
+            process.env.SIMPLEPAY_MERCHANT_KEY_EUR = 'secretEuroKey'
+            const responseText = JSON.stringify({ salt: 's', merchant: 'merchantEuroId', cardId: 'card-1', status: 'DISABLED', expiry: '2030-01-01T00:00:00+00:00' })
+            global.fetch = vi.fn().mockResolvedValue({
+                ok: true,
+                status: 200,
+                headers: { get: vi.fn().mockReturnValue(generateSignature(responseText, 'secretEuroKey')) },
+                text: vi.fn().mockResolvedValue(responseText),
+            }) as unknown as typeof fetch
+
+            await expect(cancelCard('card-1', 'EUR')).resolves.toMatchObject({ status: 'DISABLED' })
+
+            const [, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0]
+            expect(JSON.parse(init.body)).toMatchObject({ merchant: 'merchantEuroId', cardId: 'card-1' })
+            expect(init.headers.Signature).toBe(generateSignature(init.body, 'secretEuroKey'))
+
+            delete process.env.SIMPLEPAY_MERCHANT_ID_EUR
+            delete process.env.SIMPLEPAY_MERCHANT_KEY_EUR
         })
     })
 }) 

@@ -10,7 +10,7 @@ Az SDK minden hívásnál a `process.env`-ből olvas. Más konfigurációs lehet
 | Változó | Kötelező | Leírás |
 |---|---|---|
 | `SIMPLEPAY_MERCHANT_ID_HUF` | HUF fizetéshez | HUF kereskedői azonosító |
-| `SIMPLEPAY_MERCHANT_KEY_HUF` | HUF fizetéshez | HUF titkos kulcs. A `cancelCard` is ezt használja. |
+| `SIMPLEPAY_MERCHANT_KEY_HUF` | HUF fizetéshez | HUF titkos kulcs. A `cancelCard` alapértelmezésben ezt használja. |
 | `SIMPLEPAY_MERCHANT_ID_HUF_SZEP` | SZÉP kártyához | SZÉP kártyás fiók azonosítója |
 | `SIMPLEPAY_MERCHANT_KEY_HUF_SZEP` | SZÉP kártyához | SZÉP kártyás fiók titkos kulcsa |
 | `SIMPLEPAY_MERCHANT_ID_EUR` | EUR fizetéshez | EUR kereskedői azonosító |

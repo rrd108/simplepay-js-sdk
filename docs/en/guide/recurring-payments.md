@@ -110,8 +110,8 @@ if (response.status === 'DISABLED') {
 }
 ```
 
-::: warning HUF account only
-`cancelCard` always uses `SIMPLEPAY_MERCHANT_ID_HUF` / `SIMPLEPAY_MERCHANT_KEY_HUF`. Cards registered on other currency accounts cannot be removed with it yet.
+::: tip Other merchant accounts
+`cancelCard` uses the HUF merchant account by default. For a card registered on another currency's account, pass the currency too: `cancelCard(registrationTransactionId, 'EUR')`.
 :::
 
 Response (`SimplePayCancelCardResponse`): `salt`, `merchant`, `cardId`, `status: 'DISABLED'`, `expiry`.

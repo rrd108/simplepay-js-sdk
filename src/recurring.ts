@@ -67,9 +67,10 @@ const startTokenPayment = async (paymentData: TokenPaymentData, config: PaymentC
     return simplePayRequest<SimplePayTokenResponse>('dorecurring', currency, requestBody)
 }
 
-const cancelCard = async (cardId: string) => {
+// currency picks the merchant account the card was registered on
+const cancelCard = async (cardId: string, currency: Currency = 'HUF') => {
     simplepayLogger({ function: 'SimplePay/cancelCard', cardId })
-    const { merchantId, sdkVersion } = getSimplePayCredentials('HUF')
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
 
     const requestBody: SimplePayCancelCardRequestBody = {
         salt: crypto.randomBytes(16).toString('hex'),
@@ -77,7 +78,7 @@ const cancelCard = async (cardId: string) => {
         merchant: merchantId,
         sdkVersion,
     }
-    return simplePayRequest<SimplePayCancelCardResponse>('cardcancel', 'HUF', requestBody)
+    return simplePayRequest<SimplePayCancelCardResponse>('cardcancel', currency, requestBody)
 }
 
 export { startRecurringPayment, startTokenPayment, cancelCard }

@@ -411,7 +411,7 @@ const handleCardCancellation = async (cardId: string) => {
 }
 ```
 
-Use the SimplePay transaction ID from the card registration as `cardId`.
+Use the SimplePay transaction ID from the card registration as `cardId`. For a card registered on another merchant account, pass its currency as the second argument, e.g. `cancelCard(cardId, 'EUR')` (default `'HUF'`).
 
 ## Recurring IPN Response
 

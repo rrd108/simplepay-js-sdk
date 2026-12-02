@@ -10,7 +10,7 @@ The SDK reads `process.env` on every call. There is no other configuration.
 | Variable | Required | Description |
 |---|---|---|
 | `SIMPLEPAY_MERCHANT_ID_HUF` | for HUF | HUF merchant ID |
-| `SIMPLEPAY_MERCHANT_KEY_HUF` | for HUF | HUF secret key. `cancelCard` uses it too. |
+| `SIMPLEPAY_MERCHANT_KEY_HUF` | for HUF | HUF secret key. `cancelCard` uses it by default. |
 | `SIMPLEPAY_MERCHANT_ID_HUF_SZEP` | for SZÉP card | SZÉP card account merchant ID |
 | `SIMPLEPAY_MERCHANT_KEY_HUF_SZEP` | for SZÉP card | SZÉP card account secret key |
 | `SIMPLEPAY_MERCHANT_ID_EUR` | for EUR | EUR merchant ID |

@@ -84,10 +84,10 @@ Terhelés tárolt tokennel, a vásárló közreműködése nélkül (`POST /dore
 ### `cancelCard`
 
 ```ts
-cancelCard(cardId: string): Promise<SimplePayCancelCardResponse>
+cancelCard(cardId: string, currency?: Currency): Promise<SimplePayCancelCardResponse>
 ```
 
-Regisztrált kártya törlése (`POST /cardcancel`). A `cardId` a kártyaregisztráció SimplePay `transactionId`-ja. Mindig a **HUF** fiók kulcsait használja. Sikeres törlésnél `status: 'DISABLED'`.
+Regisztrált kártya törlése (`POST /cardcancel`). A `cardId` a kártyaregisztráció SimplePay `transactionId`-ja. A `currency` azt a kereskedői fiókot választja, amelyen a kártyát regisztrálták (alapértelmezés: `HUF`). Sikeres törlésnél `status: 'DISABLED'`.
 
 Útmutató: [Ismétlődő fizetés](../guide/recurring-payments)
 

@@ -84,10 +84,10 @@ Charges a stored token without the customer (`POST /dorecurring`, `type: 'MIT'`)
 ### `cancelCard`
 
 ```ts
-cancelCard(cardId: string): Promise<SimplePayCancelCardResponse>
+cancelCard(cardId: string, currency?: Currency): Promise<SimplePayCancelCardResponse>
 ```
 
-Removes a registered card (`POST /cardcancel`). `cardId` is the SimplePay `transactionId` of the card registration. Always uses the **HUF** account keys. On success `status` is `'DISABLED'`.
+Removes a registered card (`POST /cardcancel`). `cardId` is the SimplePay `transactionId` of the card registration. `currency` picks the merchant account the card was registered on (default `HUF`). On success `status` is `'DISABLED'`.
 
 Guide: [Recurring payments](../guide/recurring-payments)
 
