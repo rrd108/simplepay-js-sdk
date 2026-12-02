@@ -1,6 +1,6 @@
 ---
 title: 'Types – simplepay-js-sdk TypeScript types'
-description: 'simplepay-js-sdk TypeScript types from the source: PaymentData, RecurringPaymentData, TokenPaymentData, SimplePayResponse, SimplePayResult, SimplePayIPNResponse, Google Pay and Apple Pay types.'
+description: 'simplepay-js-sdk TypeScript types from the source: PaymentData, RecurringPaymentData, TokenPaymentData, SimplePayResponse, SimplePayResult, SimplePayIPNResponse, TransactionStatus, Google Pay and Apple Pay types.'
 ---
 
 # Types
@@ -14,6 +14,7 @@ import type {
   ApplePayStartData, ApplePayChargeData, SimplePayApplePayStartResponse, SimplePayApplePayChargeResponse,
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
   SimplePayResult, SimplePayIPNResponse,
+  TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse,
 } from 'simplepay-js-sdk'
 ```
 
@@ -30,6 +31,7 @@ type PaymentData = Parameters<typeof startPayment>[0]
 type Currency = 'HUF' | 'HUF_SZEP' | 'EUR' | 'USD'
 type PaymentMethod = 'CARD' | 'WIRE'
 type Language = 'AR' | 'BG' | 'CS' | 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'HR' | 'HU' | 'PL' | 'RO' | 'RU' | 'SK' | 'TR' | 'ZH'
+type TransactionStatus = 'INIT' | 'INPAYMENT' | 'INFRAUD' | 'AUTHORIZED' | 'FINISHED' | 'CANCELLED' | 'NOTAUTHORIZED' | 'TIMEOUT' | 'REVERSED'
 ```
 
 ## Input
@@ -126,6 +128,19 @@ interface ApplePayChargeData {
 }
 ```
 
+### TransactionStatusQuery
+
+The `getTransactionStatus` parameter. Exactly one identifier is required.
+
+```ts
+type TransactionId = string | number
+
+type TransactionStatusQuery = { currency?: Currency } & (
+  | { transactionId: TransactionId }
+  | { orderRef: string }
+)
+```
+
 ## Responses
 
 ### SimplePayResponse
@@ -204,6 +219,21 @@ interface SimplePayIPNResponse {
   receiveDate: string
   expiry?: string      // card registration only
   cardMask?: string    // card registration only
+}
+```
+
+### SimplePayTransactionStatusResponse
+
+What `getTransactionStatus` returns.
+
+```ts
+interface SimplePayTransactionStatusResponse {
+  salt: string
+  merchant: string
+  orderRef: string
+  transactionId: number
+  status: TransactionStatus
+  endState: boolean    // true: FINISHED, CANCELLED, NOTAUTHORIZED, TIMEOUT, REVERSED
 }
 ```
 

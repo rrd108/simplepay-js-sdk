@@ -21,6 +21,7 @@ export const ENDPOINTS = {
     dogooglepay: '/dogooglepay',
     startapplepay: '/startapplepay',
     doapplepay: '/doapplepay',
+    status: '/status',
 } as const
 
 export type Endpoint = keyof typeof ENDPOINTS
@@ -112,6 +113,16 @@ export const checkSignature = (responseText: string, signature: string, merchant
     }
 
     return crypto.timingSafeEqual(received, expected)
+}
+
+// SimplePay transaction ids are positive integers; callers often hold them as strings.
+export const toTransactionId = (value: string | number) => {
+    const id = typeof value === 'number' ? value : Number(value)
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error(`Invalid transaction id: ${value}`)
+    }
+
+    return id
 }
 
 export const toISO8601DateString = (date: Date): ISO8601DateString => date.toISOString().replace(/\.\d{3}Z$/, '+00:00')

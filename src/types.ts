@@ -253,6 +253,46 @@ export interface SimplePayResult {
     tokens?: string[],
 }
 
+// Every status a SimplePay transaction can be in.
+export type TransactionStatus =
+    | 'INIT'
+    | 'TIMEOUT'
+    | 'CANCELLED'
+    | 'NOTAUTHORIZED'
+    | 'INPAYMENT'
+    | 'INFRAUD'
+    | 'AUTHORIZED'
+    | 'REVERSED'
+    | 'FINISHED'
+
+export type TransactionId = string | number
+
+// Exactly one of transactionId or orderRef identifies the transaction.
+export type TransactionStatusQuery = {
+    currency?: Currency
+} & (
+    | { transactionId: TransactionId, orderRef?: never }
+    | { orderRef: string, transactionId?: never }
+)
+
+export interface SimplePayStatusRequestBody {
+    salt: string
+    merchant: string
+    sdkVersion: string
+    transactionId?: number
+    orderRef?: string
+}
+
+export interface SimplePayTransactionStatusResponse {
+    salt: string
+    merchant: string
+    orderRef: string
+    transactionId: number
+    status: TransactionStatus
+    // true when the status is final: FINISHED, CANCELLED, NOTAUTHORIZED, TIMEOUT or REVERSED
+    endState: boolean
+}
+
 export interface SimplePayIPNResponse {
     salt: string
     orderRef: string

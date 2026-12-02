@@ -1,6 +1,6 @@
 ---
 title: 'API referencia – a simplepay-js-sdk függvényei'
-description: 'A simplepay-js-sdk minden exportált függvénye paraméterekkel, visszatérési értékkel és hibákkal: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
+description: 'A simplepay-js-sdk minden exportált függvénye paraméterekkel, visszatérési értékkel és hibákkal: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
 ---
 
 # Függvények
@@ -88,6 +88,21 @@ cancelCard(cardId: string): Promise<SimplePayCancelCardResponse>
 Regisztrált kártya törlése (`POST /cardcancel`). A `cardId` a kártyaregisztráció SimplePay `transactionId`-ja. Mindig a **HUF** fiók kulcsait használja. Sikeres törlésnél `status: 'DISABLED'`.
 
 Útmutató: [Ismétlődő fizetés](../guide/recurring-payments)
+
+## Tranzakciók
+
+### `getTransactionStatus`
+
+```ts
+getTransactionStatus(query: TransactionStatusQuery): Promise<SimplePayTransactionStatusResponse>
+```
+
+Egy tranzakció állapota (`POST /status`). Pontosan egy azonosító kell: `transactionId` vagy `orderRef`.
+
+- `query.currency`: a kereskedői fiók devizája (alapértelmezés: `HUF`)
+- A válasz `status` mezője `TransactionStatus` ([típusok](./types)), az `endState` `true`, ha az állapot végleges.
+- Hibák: `Pass exactly one of transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
+- Útmutató: [Visszatérítés és lekérdezés](../guide/refunds-and-queries)
 
 ## Google Pay
 

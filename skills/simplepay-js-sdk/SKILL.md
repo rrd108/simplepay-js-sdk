@@ -410,6 +410,20 @@ The IPN response for recurring payments includes two additional fields:
 - `cardMask`: Masked card number (e.g., `xxxx-xxxx-xxxx-1234`)
 - `expiry`: Card expiry date in ISO 8601 format
 
+## Transaction Status
+
+Look up one transaction by exactly one of `transactionId` or `orderRef` (`POST /status`):
+
+```typescript
+import { getTransactionStatus } from 'simplepay-js-sdk'
+
+const { status, endState } = await getTransactionStatus({ orderRef: 'order-123' })
+// status: 'INIT' | 'INPAYMENT' | 'INFRAUD' | 'AUTHORIZED' | 'FINISHED' | 'CANCELLED' | 'NOTAUTHORIZED' | 'TIMEOUT' | 'REVERSED'
+// endState: true when the status is final
+```
+
+Pass `currency` (default `'HUF'`) to use another merchant account, e.g. `currency: 'HUF_SZEP'`.
+
 ## Available Types
 
 ```typescript
@@ -425,6 +439,9 @@ import type {
   SimplePayCancelCardResponse,
   SimplePayResult,
   SimplePayIPNResponse,
+  TransactionStatus,
+  TransactionStatusQuery,
+  SimplePayTransactionStatusResponse,
 } from 'simplepay-js-sdk'
 ```
 

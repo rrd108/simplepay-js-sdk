@@ -1,20 +1,37 @@
 ---
 title: 'SimplePay visszatérítés és tranzakció-lekérdezés'
-description: 'A simplepay-js-sdk jelenleg nem tartalmaz visszatérítési (refund) és tranzakció-lekérdezési (query) függvényt. Mit tehetsz addig.'
+description: 'Tranzakció állapotának lekérdezése a simplepay-js-sdk getTransactionStatus függvényével. Visszatérítés és részletes lekérdezés még nem támogatott.'
 ---
 
 # Visszatérítés és tranzakció-lekérdezés
 
+## Tranzakció állapota
+
+A `getTransactionStatus` egyetlen tranzakció állapotát kérdezi le a SimplePay könnyűsúlyú `/status` végpontján. Pontosan egy azonosítót adj meg: vagy a SimplePay `transactionId`-t, vagy a saját `orderRef`-edet. Ha mindkettőt vagy egyiket sem adod meg, a függvény a kérés elküldése előtt kivételt dob.
+
+```ts
+import { getTransactionStatus } from 'simplepay-js-sdk'
+
+const { status, endState } = await getTransactionStatus({ orderRef: 'ORDER-1001' })
+// vagy: await getTransactionStatus({ transactionId: 501234567 })
+
+if (endState) {
+  // végleges állapot: FINISHED, CANCELLED, NOTAUTHORIZED, TIMEOUT vagy REVERSED
+}
+```
+
+- A `currency` választja ki a kereskedői fiókot (alapértelmezés: `HUF`). SZÉP kártyás tranzakciónál add meg: `currency: 'HUF_SZEP'`.
+- A `transactionId` lehet szám vagy számot tartalmazó szöveg.
+- Lehetséges `status` értékek: `INIT`, `INPAYMENT`, `INFRAUD`, `AUTHORIZED`, `FINISHED`, `CANCELLED`, `NOTAUTHORIZED`, `TIMEOUT`, `REVERSED`.
+- Az `endState` `true`, ha az állapot már nem változik.
+
+A fizetés végeredményét az [IPN](./ipn) is közli. A státuszlekérdezés akkor hasznos, ha az IPN nem érkezett meg, vagy a vásárló visszatérésekor azonnal tudni akarod az állapotot.
+
+## Még nem támogatott
+
 ::: warning Jelenleg nem támogatott
-Az SDK **nem exportál** visszatérítési (refund) és tranzakció-lekérdezési (query) függvényt. A SimplePay API-ja tud ilyet, de ez a csomag még nem valósítja meg.
+Az SDK még **nem exportál** visszatérítési (refund) és részletes tranzakció-lekérdezési (query) függvényt.
 :::
 
-## Mit tehetsz addig
-
 - **Visszatérítés**: a SimplePay kereskedői felületén, kézzel indíthatod.
-- **Állapot**: a fizetés végeredményét az [IPN](./ipn) megbízhatóan közli. Tárold el a rendeléshez az IPN `status` és `transactionId` mezőjét, így később nem kell lekérdezni.
-- **Saját implementáció**: a SimplePay API leírása a [hivatalos dokumentációban](https://docs.simplepay.hu/) található. Az aláíráshoz az SDK exportált `generateSignature` és `checkSignature` függvényét használhatod; a kérés törzsét és a végpontot a SimplePay dokumentációja szerint kell összeállítani.
-
-## Szeretnéd, hogy bekerüljön?
-
-Jelezd a [GitHub issue-k között](https://github.com/rrd108/simplepay-js-sdk/issues), vagy küldj pull requestet.
+- **Saját implementáció**: a SimplePay API leírása a [hivatalos dokumentációban](https://docs.simplepay.hu/) található. Az aláíráshoz az SDK exportált `generateSignature` és `checkSignature` függvényét használhatod.

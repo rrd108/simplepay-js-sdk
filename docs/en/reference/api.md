@@ -1,6 +1,6 @@
 ---
 title: 'API reference – simplepay-js-sdk functions'
-description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
+description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
 ---
 
 # Functions
@@ -88,6 +88,21 @@ cancelCard(cardId: string): Promise<SimplePayCancelCardResponse>
 Removes a registered card (`POST /cardcancel`). `cardId` is the SimplePay `transactionId` of the card registration. Always uses the **HUF** account keys. On success `status` is `'DISABLED'`.
 
 Guide: [Recurring payments](../guide/recurring-payments)
+
+## Transactions
+
+### `getTransactionStatus`
+
+```ts
+getTransactionStatus(query: TransactionStatusQuery): Promise<SimplePayTransactionStatusResponse>
+```
+
+Status of one transaction (`POST /status`). Exactly one identifier is required: `transactionId` or `orderRef`.
+
+- `query.currency`: currency of the merchant account (default: `HUF`)
+- The response `status` is a `TransactionStatus` ([types](./types)); `endState` is `true` when the status is final.
+- Errors: `Pass exactly one of transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
+- Guide: [Refunds and queries](../guide/refunds-and-queries)
 
 ## Google Pay
 
