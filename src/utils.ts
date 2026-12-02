@@ -11,7 +11,7 @@ export const simplepayLogger = (...args: any[]) => {
 
 const SIMPLEPAY_API_URL = 'https://secure.simplepay.hu/payment/v2'
 const SIMPLEPAY_SANDBOX_URL = 'https://sandbox.simplepay.hu/payment/v2'
-const SDK_VERSION = 'SimplePay_Rrd_1.1.0'
+const SDK_VERSION = 'SimplePay_Rrd_1.2.0'
 
 // Every SimplePay v2 endpoint the SDK calls, spelled as in the official docs.
 export const ENDPOINTS = {
