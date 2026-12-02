@@ -108,7 +108,7 @@ return payment // applePayStatus: 'STATUS_SUCCESS'
 
 A `doApplePay` kivételt dob, ha:
 
-- a `transactionId` nem pozitív egész: `Invalid Apple Pay transaction id`
+- a `transactionId` nem pozitív egész: `Invalid transaction id: …`
 - a token nem érvényes Base64 vagy túl hosszú: `Missing Apple Pay token`
 - a SimplePay hibakódot küld
 - az `applePayStatus` nem `STATUS_SUCCESS`: `Apple Pay authorization failed`

@@ -173,7 +173,7 @@ describe('doApplePay', () => {
         await expect(doApplePay({
             transactionId: 0,
             applePayToken,
-        })).rejects.toThrow('Invalid Apple Pay transaction id')
+        })).rejects.toThrow('Invalid transaction id: 0')
     })
 
     it('should post a doapplepay request with the given token', async () => {

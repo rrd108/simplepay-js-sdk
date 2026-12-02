@@ -108,7 +108,7 @@ return payment // applePayStatus: 'STATUS_SUCCESS'
 
 `doApplePay` throws when:
 
-- `transactionId` is not a positive integer: `Invalid Apple Pay transaction id`
+- `transactionId` is not a positive integer: `Invalid transaction id: …`
 - the token is not valid Base64 or too long: `Missing Apple Pay token`
 - SimplePay returns error codes
 - `applePayStatus` is not `STATUS_SUCCESS`: `Apple Pay authorization failed`

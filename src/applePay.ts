@@ -1,5 +1,5 @@
 import { ApplePayChargeData, ApplePayMerchantSession, ApplePayStartData, SimplePayApplePayChargeRequestBody, SimplePayApplePayChargeResponse, SimplePayApplePayStartRequestBody, SimplePayApplePayStartResponse } from './types'
-import { simplePayRequest, simplepayLogger, toISO8601DateString } from './utils'
+import { simplePayRequest, simplepayLogger, toISO8601DateString, toTransactionId } from './utils'
 
 const MAX_APPLE_PAY_TOKEN_LENGTH = 100_000
 const APPLE_PAY_SUCCESS = 'STATUS_SUCCESS'
@@ -18,15 +18,6 @@ const isBase64Token = (value: string) => {
     }
 
     return /^[A-Za-z0-9+/]+={0,2}$/.test(value)
-}
-
-const toTransactionId = (value: string | number) => {
-    const id = typeof value === 'number' ? value : Number(value)
-    if (!Number.isSafeInteger(id) || id <= 0) {
-        throw new Error('Invalid Apple Pay transaction id')
-    }
-
-    return id
 }
 
 const isMerchantSession = (session: ApplePayMerchantSession | undefined): session is ApplePayMerchantSession => {
