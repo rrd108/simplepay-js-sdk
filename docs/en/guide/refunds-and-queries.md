@@ -1,6 +1,6 @@
 ---
 title: 'SimplePay refunds and transaction queries'
-description: 'Look up a transaction status with the simplepay-js-sdk getTransactionStatus function. Refunds and detailed queries are not supported yet.'
+description: 'Transaction status and queries with the simplepay-js-sdk getTransactionStatus and queryTransactions functions. Refunds are not supported yet.'
 ---
 
 # Refunds and transaction queries
@@ -27,10 +27,35 @@ if (endState) {
 
 The [IPN](./ipn) also reports the final result. The status lookup helps when an IPN did not arrive, or when you want the status right away as the customer returns.
 
+## Transaction query
+
+`queryTransactions` looks up one or more transactions on the `/query` endpoint by `transactionIds` and/or `orderRefs`. At least one identifier is required.
+
+```ts
+import { queryTransactions } from 'simplepay-js-sdk'
+
+const { transactions, totalCount } = await queryTransactions({
+  orderRefs: ['ORDER-1001', 'ORDER-1002'],
+  transactionIds: [501234567],
+  detailed: true,   // order data: customer, invoice and delivery address, ...
+  refunds: true,    // refund status and the list of refunds
+})
+
+for (const t of transactions) {
+  console.log(t.orderRef, t.status, t.remainingTotal, t.customerEmail, t.refundStatus, t.refunds)
+}
+```
+
+- Every transaction has: `orderRef`, `transactionId`, `status`, `total`, `remainingTotal`, `method`, `paymentDate`, `finishDate`.
+- With `detailed: true`: `currency`, `customer`, `customerEmail`, `language`, `twoStep`, `shippingCost`, `discount`, `invoice`, `delivery`.
+- With `refunds: true`: `refundStatus` and `refunds` (`transactionId`, `refundTotal`, `refundDate`, `status`).
+- The response type follows the flags: with `detailed: true`, for example, `customerEmail` is not optional.
+- `currency` picks the merchant account here too (default: `HUF`).
+
 ## Not supported yet
 
 ::: warning Not supported yet
-The SDK **does not export** refund or detailed transaction query functions yet.
+The SDK **does not export** a refund function yet.
 :::
 
 - **Refunds**: start them by hand in the SimplePay merchant admin.

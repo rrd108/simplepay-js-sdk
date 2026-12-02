@@ -293,6 +293,92 @@ export interface SimplePayTransactionStatusResponse {
     endState: boolean
 }
 
+export interface TransactionQuery {
+    transactionIds?: TransactionId[]
+    orderRefs?: string[]
+    // also return the order data (customer, invoice, delivery, ...)
+    detailed?: boolean
+    // also return the refund status and the list of refunds
+    refunds?: boolean
+    currency?: Currency
+}
+
+export interface SimplePayQueryRequestBody {
+    salt: string
+    merchant: string
+    sdkVersion: string
+    transactionIds?: string[]
+    orderRefs?: string[]
+    detailed?: boolean
+    refunds?: boolean
+}
+
+export interface QueriedTransaction {
+    salt: string
+    merchant: string
+    orderRef: string
+    transactionId: number
+    status: TransactionStatus
+    resultCode?: string
+    total: number
+    remainingTotal: number
+    method: string
+    paymentDate: ISO8601DateString
+    finishDate?: ISO8601DateString
+}
+
+export interface QueriedAddress {
+    name?: string
+    lname?: string
+    company?: string
+    country?: string
+    state?: string
+    city?: string
+    zip?: string
+    address?: string
+    address2?: string
+    phone?: string
+    fiscalCode?: string
+}
+
+// Returned with `detailed: true`.
+export interface QueriedTransactionDetails {
+    currency: Currency
+    customer?: string
+    customerEmail: string
+    language: Language
+    twoStep?: boolean
+    shippingCost?: number
+    discount?: number
+    invoice?: QueriedAddress
+    delivery?: QueriedAddress
+}
+
+export interface TransactionRefund {
+    transactionId: number
+    refundTotal: number
+    refundDate: ISO8601DateString
+    status: TransactionStatus
+}
+
+// Returned with `refunds: true`.
+export interface QueriedTransactionRefunds {
+    refundStatus: string
+    refunds: TransactionRefund[]
+}
+
+// One queried transaction, with the detailed and refund fields when the query asked for them.
+export type QueriedTransactionOf<Q extends TransactionQuery> = QueriedTransaction
+    & (Q['detailed'] extends true ? QueriedTransactionDetails : Partial<QueriedTransactionDetails>)
+    & (Q['refunds'] extends true ? QueriedTransactionRefunds : Partial<QueriedTransactionRefunds>)
+
+export interface SimplePayQueryResponse<Q extends TransactionQuery = TransactionQuery> {
+    salt: string
+    merchant: string
+    transactions: QueriedTransactionOf<Q>[]
+    totalCount: number
+}
+
 export interface SimplePayIPNResponse {
     salt: string
     orderRef: string

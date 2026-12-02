@@ -1,6 +1,6 @@
 ---
 title: 'API reference – simplepay-js-sdk functions'
-description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
+description: 'Every exported simplepay-js-sdk function with parameters, return values and errors: startPayment, getPaymentResponse, handleIpnRequest, startRecurringPayment, startTokenPayment, cancelCard, getTransactionStatus, queryTransactions, startGooglePay, startApplePay, doApplePay, renderGooglePayButton, renderApplePayButton.'
 ---
 
 # Functions
@@ -102,6 +102,21 @@ Status of one transaction (`POST /status`). Exactly one identifier is required: 
 - `query.currency`: currency of the merchant account (default: `HUF`)
 - The response `status` is a `TransactionStatus` ([types](./types)); `endState` is `true` when the status is final.
 - Errors: `Pass exactly one of transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
+- Guide: [Refunds and queries](../guide/refunds-and-queries)
+
+### `queryTransactions`
+
+```ts
+queryTransactions<Q extends TransactionQuery>(query: Q): Promise<SimplePayQueryResponse<Q>>
+```
+
+Looks up one or more transactions (`POST /query`) by `transactionIds` and/or `orderRefs`.
+
+- `query.detailed`: also return the order data
+- `query.refunds`: also return the refund status and the refunds
+- `query.currency`: currency of the merchant account (default: `HUF`)
+- The response type follows the `detailed` and `refunds` flags.
+- Errors: `Pass at least one transactionId or orderRef`, `Invalid transaction id: …`, `SimplePay API error: …`
 - Guide: [Refunds and queries](../guide/refunds-and-queries)
 
 ## Google Pay

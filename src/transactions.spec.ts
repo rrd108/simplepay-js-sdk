@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getTransactionStatus } from './index'
+import { getTransactionStatus, queryTransactions } from './index'
 import { generateSignature } from './utils'
 
 const KEYS: Record<string, string> = { testId: 'testKey', testIdSzep: 'testKeySzep' }
@@ -90,6 +90,72 @@ describe('transactions', () => {
             mockFetch({ salt: 's', errorCodes: [5017] })
 
             await expect(getTransactionStatus({ orderRef: 'ORDER-1' })).rejects.toThrow('SimplePay API error: 5017')
+        })
+    })
+
+    describe('queryTransactions', () => {
+        const queryResponse = {
+            salt: 's',
+            merchant: 'testId',
+            totalCount: 2,
+            transactions: [
+                { salt: 's', merchant: 'testId', orderRef: 'ORDER-1', transactionId: 501, status: 'FINISHED', total: 1000, remainingTotal: 400, method: 'CARD', paymentDate: '2026-12-01T10:00:00+01:00', finishDate: '2026-12-01T10:01:00+01:00' },
+                { salt: 's', merchant: 'testId', orderRef: 'ORDER-2', transactionId: 502, status: 'INIT', total: 500, remainingTotal: 500, method: 'CARD', paymentDate: '2026-12-01T11:00:00+01:00' },
+            ],
+        }
+
+        it('looks up transactions by ids and order refs and returns them', async () => {
+            const fetchMock = mockFetch(queryResponse)
+
+            const result = await queryTransactions({ transactionIds: [501, '502'], orderRefs: ['ORDER-1'] })
+
+            expect(result.totalCount).toBe(2)
+            expect(result.transactions.map(t => t.status)).toEqual(['FINISHED', 'INIT'])
+            const { url, body } = sentRequest(fetchMock)
+            expect(url).toBe('https://sandbox.simplepay.hu/payment/v2/query')
+            expect(body).toMatchObject({ merchant: 'testId', transactionIds: ['501', '502'], orderRefs: ['ORDER-1'] })
+            expect(body).not.toHaveProperty('detailed')
+            expect(body).not.toHaveProperty('refunds')
+        })
+
+        it('sends the detailed and refunds options and returns their fields', async () => {
+            const refunded = {
+                ...queryResponse.transactions[0],
+                currency: 'HUF',
+                customerEmail: 'buyer@example.com',
+                refundStatus: 'PARTIAL',
+                refunds: [{ transactionId: 601, refundTotal: 600, refundDate: '2026-12-02T09:00:00+01:00', status: 'FINISHED' }],
+            }
+            const fetchMock = mockFetch({ ...queryResponse, totalCount: 1, transactions: [refunded] })
+
+            const result = await queryTransactions({ orderRefs: ['ORDER-1'], detailed: true, refunds: true })
+
+            const [transaction] = result.transactions
+            expect(transaction.customerEmail).toBe('buyer@example.com')
+            expect(transaction.refundStatus).toBe('PARTIAL')
+            expect(transaction.refunds[0].refundTotal).toBe(600)
+            expect(sentRequest(fetchMock).body).toMatchObject({ orderRefs: ['ORDER-1'], detailed: true, refunds: true })
+        })
+
+        it('requires at least one transaction id or order ref', async () => {
+            const fetchMock = mockFetch(queryResponse)
+
+            await expect(queryTransactions({})).rejects.toThrow('at least one transactionId or orderRef')
+            await expect(queryTransactions({ transactionIds: [], orderRefs: [] })).rejects.toThrow('at least one transactionId or orderRef')
+            await expect(queryTransactions({ transactionIds: ['abc'] })).rejects.toThrow('Invalid transaction id')
+            expect(fetchMock).not.toHaveBeenCalled()
+        })
+
+        it('rejects a response with an invalid signature', async () => {
+            mockFetch(queryResponse, { signature: 'forged' })
+
+            await expect(queryTransactions({ orderRefs: ['ORDER-1'] })).rejects.toThrow('Invalid response signature')
+        })
+
+        it('throws on signed errorCodes', async () => {
+            mockFetch({ salt: 's', errorCodes: [5018] })
+
+            await expect(queryTransactions({ orderRefs: ['ORDER-1'] })).rejects.toThrow('SimplePay API error: 5018')
         })
     })
 })

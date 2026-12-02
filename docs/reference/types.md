@@ -15,6 +15,7 @@ import type {
   SimplePayResponse, SimplePayRecurringResponse, SimplePayTokenResponse, SimplePayCancelCardResponse,
   SimplePayResult, SimplePayIPNResponse,
   TransactionStatus, TransactionId, TransactionStatusQuery, SimplePayTransactionStatusResponse,
+  TransactionQuery, SimplePayQueryResponse, QueriedTransaction, QueriedTransactionDetails, QueriedTransactionRefunds, TransactionRefund,
 } from 'simplepay-js-sdk'
 ```
 
@@ -141,6 +142,20 @@ type TransactionStatusQuery = { currency?: Currency } & (
 )
 ```
 
+### TransactionQuery
+
+A `queryTransactions` paramétere. Legalább egy azonosító kell.
+
+```ts
+interface TransactionQuery {
+  transactionIds?: TransactionId[]
+  orderRefs?: string[]
+  detailed?: boolean
+  refunds?: boolean
+  currency?: Currency
+}
+```
+
 ## Válaszok
 
 ### SimplePayResponse
@@ -234,6 +249,59 @@ interface SimplePayTransactionStatusResponse {
   transactionId: number
   status: TransactionStatus
   endState: boolean    // true: FINISHED, CANCELLED, NOTAUTHORIZED, TIMEOUT, REVERSED
+}
+```
+
+### SimplePayQueryResponse
+
+A `queryTransactions` válasza. A `transactions` elemeinek típusa a `detailed` és `refunds` kapcsolót követi.
+
+```ts
+interface SimplePayQueryResponse<Q extends TransactionQuery> {
+  salt: string
+  merchant: string
+  transactions: QueriedTransactionOf<Q>[]
+  totalCount: number
+}
+
+interface QueriedTransaction {
+  salt: string
+  merchant: string
+  orderRef: string
+  transactionId: number
+  status: TransactionStatus
+  resultCode?: string
+  total: number
+  remainingTotal: number
+  method: string
+  paymentDate: string
+  finishDate?: string
+}
+
+// detailed: true
+interface QueriedTransactionDetails {
+  currency: Currency
+  customer?: string
+  customerEmail: string
+  language: Language
+  twoStep?: boolean
+  shippingCost?: number
+  discount?: number
+  invoice?: QueriedAddress
+  delivery?: QueriedAddress
+}
+
+// refunds: true
+interface QueriedTransactionRefunds {
+  refundStatus: string
+  refunds: TransactionRefund[]
+}
+
+interface TransactionRefund {
+  transactionId: number
+  refundTotal: number
+  refundDate: string
+  status: TransactionStatus
 }
 ```
 

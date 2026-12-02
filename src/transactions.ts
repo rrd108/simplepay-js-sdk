@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionStatusQuery } from './types'
+import { SimplePayQueryRequestBody, SimplePayQueryResponse, SimplePayStatusRequestBody, SimplePayTransactionStatusResponse, TransactionQuery, TransactionStatusQuery } from './types'
 import { getSimplePayCredentials, simplePayRequest, simplepayLogger, toTransactionId } from './utils'
 
 /**
@@ -28,4 +28,40 @@ const getTransactionStatus = async (query: TransactionStatusQuery) => {
     return simplePayRequest<SimplePayTransactionStatusResponse>('status', currency, requestBody)
 }
 
-export { getTransactionStatus }
+/**
+ * Looks up one or more transactions (`POST /query`) by `transactionIds` and/or `orderRefs`.
+ * `detailed` adds the order data, `refunds` adds the refund status and refunds; the response type follows these flags.
+ */
+const queryTransactions = async <Q extends TransactionQuery>(query: Q): Promise<SimplePayQueryResponse<Q>> => {
+    const transactionIds = query.transactionIds?.map(id => String(toTransactionId(id))) ?? []
+    const orderRefs = query.orderRefs ?? []
+    if (transactionIds.length === 0 && orderRefs.length === 0) {
+        throw new Error('Pass at least one transactionId or orderRef')
+    }
+
+    const currency = query.currency || 'HUF'
+    const { merchantId, sdkVersion } = getSimplePayCredentials(currency)
+    simplepayLogger({ function: 'SimplePay/queryTransactions', transactionIds, orderRefs })
+
+    const requestBody: SimplePayQueryRequestBody = {
+        salt: crypto.randomBytes(16).toString('hex'),
+        merchant: merchantId,
+        sdkVersion,
+    }
+    if (transactionIds.length) {
+        requestBody.transactionIds = transactionIds
+    }
+    if (orderRefs.length) {
+        requestBody.orderRefs = orderRefs
+    }
+    if (query.detailed) {
+        requestBody.detailed = true
+    }
+    if (query.refunds) {
+        requestBody.refunds = true
+    }
+
+    return simplePayRequest<SimplePayQueryResponse<Q>>('query', currency, requestBody)
+}
+
+export { getTransactionStatus, queryTransactions }

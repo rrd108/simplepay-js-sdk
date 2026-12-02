@@ -424,6 +424,22 @@ const { status, endState } = await getTransactionStatus({ orderRef: 'order-123' 
 
 Pass `currency` (default `'HUF'`) to use another merchant account, e.g. `currency: 'HUF_SZEP'`.
 
+## Transaction Query
+
+Look up one or more transactions by `transactionIds` and/or `orderRefs` (`POST /query`):
+
+```typescript
+import { queryTransactions } from 'simplepay-js-sdk'
+
+const { transactions, totalCount } = await queryTransactions({
+  orderRefs: ['order-123'],
+  detailed: true,  // adds currency, customerEmail, invoice, delivery, ...
+  refunds: true,   // adds refundStatus and refunds[]
+})
+```
+
+The response type follows the `detailed` and `refunds` flags.
+
 ## Available Types
 
 ```typescript
@@ -442,6 +458,8 @@ import type {
   TransactionStatus,
   TransactionStatusQuery,
   SimplePayTransactionStatusResponse,
+  TransactionQuery,
+  SimplePayQueryResponse,
 } from 'simplepay-js-sdk'
 ```
 
