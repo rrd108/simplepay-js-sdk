@@ -68,5 +68,5 @@ for (const t of transactions) {
 - Alapból minden tranzakcióról jön: `orderRef`, `transactionId`, `status`, `total`, `remainingTotal`, `method`, `paymentDate`, `finishDate`.
 - `detailed: true` mellett: `currency`, `customer`, `customerEmail`, `language`, `twoStep`, `shippingCost`, `discount`, `invoice`, `delivery`.
 - `refunds: true` mellett: `refundStatus` és `refunds` (`transactionId`, `refundTotal`, `refundDate`, `status`).
-- A válasz típusa követi a kapcsolókat: `detailed: true` esetén például a `customerEmail` nem opcionális.
+- A válasz típusa követi a kapcsolókat: `detailed: true` esetén például a `customerEmail` nem opcionális. Ez csak akkor működik, ha a kapcsolót szó szerint `true`-ként írod; `boolean` típusú változóval a mezők opcionálisak maradnak.
 - A `currency` itt is a kereskedői fiókot választja ki (alapértelmezés: `HUF`).

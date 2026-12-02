@@ -155,7 +155,7 @@ export const resolveTimeout = (timeout?: Date | ISO8601DateString): ISO8601DateS
     return timeout instanceof Date ? toISO8601DateString(timeout) : timeout
 }
 
-const ORDER_DATA_FIELDS = ['items', 'shippingCost', 'discount', 'delivery', 'customer', 'extra', 'maySelectEmail', 'maySelectInvoice', 'maySelectDelivery', 'threeDSReqAuthMethod'] as const
+const ORDER_DATA_FIELDS = ['items', 'shippingCost', 'discount', 'delivery', 'customer', 'extra', 'maySelectEmail', 'maySelectInvoice', 'maySelectDelivery'] as const
 
 // The optional /start order fields the caller set, so unset ones stay out of the request body.
 export const pickOrderData = (paymentData: PaymentData) =>

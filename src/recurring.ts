@@ -59,7 +59,7 @@ const startTokenPayment = async (paymentData: TokenPaymentData, config: PaymentC
         type: 'MIT',
         threeDSReqAuthMethod: paymentData.threeDSReqAuthMethod || '02',
         total: String(paymentData.total),
-        timeout: toISO8601DateString(new Date(Date.now() + 30 * 60 * 1000)),
+        timeout: resolveTimeout(),
         url: resolveRedirectUrl(config.redirectUrl),
         invoice: paymentData.invoice,
     }

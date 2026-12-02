@@ -68,5 +68,5 @@ for (const t of transactions) {
 - Every transaction has: `orderRef`, `transactionId`, `status`, `total`, `remainingTotal`, `method`, `paymentDate`, `finishDate`.
 - With `detailed: true`: `currency`, `customer`, `customerEmail`, `language`, `twoStep`, `shippingCost`, `discount`, `invoice`, `delivery`.
 - With `refunds: true`: `refundStatus` and `refunds` (`transactionId`, `refundTotal`, `refundDate`, `status`).
-- The response type follows the flags: with `detailed: true`, for example, `customerEmail` is not optional.
+- The response type follows the flags: with `detailed: true`, for example, `customerEmail` is not optional. This works only when you write the flag as literal `true`; with a `boolean` variable the fields stay optional.
 - `currency` picks the merchant account here too (default: `HUF`).

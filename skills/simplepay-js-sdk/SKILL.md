@@ -447,7 +447,7 @@ const { transactions, totalCount } = await queryTransactions({
 })
 ```
 
-The response type follows the `detailed` and `refunds` flags.
+The response type follows the `detailed` and `refunds` flags when they are passed as literal `true`; with a `boolean` variable the extra fields stay optional.
 
 ## Refunds
 

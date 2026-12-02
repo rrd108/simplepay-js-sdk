@@ -24,6 +24,11 @@ const startPayment = async (paymentData: PaymentData, config: StartPaymentConfig
         ...pickOrderData(paymentData),
     }
 
+    // one-time payments send it only when the caller sets it
+    if (paymentData.threeDSReqAuthMethod) {
+        requestBody.threeDSReqAuthMethod = paymentData.threeDSReqAuthMethod
+    }
+
     return simplePayRequest<SimplePayResponse>('start', currency, requestBody)
 }
 
