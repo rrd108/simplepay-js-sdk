@@ -103,7 +103,7 @@ const initiatePayment = async () => {
 
 **Parameters:**
 - `orderRef` (required): Unique order reference string
-- `total` (required): Payment amount (number or string)
+- `total` (required): Payment amount (number or string). Load it from the order stored on your server, never from the browser's request
 - `customerEmail` (required): Customer's email address
 - `currency` (optional): `'HUF'` | `'HUF_SZEP'` | `'EUR'` | `'USD'` (defaults to `'HUF'`)
 - `language` (optional): `'HU'` | `'EN'` | `'DE'` | `'RO'` | etc. (defaults to `'HU'`)
@@ -139,7 +139,7 @@ const handlePaymentReturn = (r: string, s: string) => {
 
 ### Step 3: Handle IPN (Instant Payment Notification)
 
-SimplePay sends a POST request to your IPN endpoint. This is the **authoritative** payment confirmation.
+SimplePay sends a POST request to your IPN endpoint. This is the **authoritative** payment confirmation, but only when its `status` is `FINISHED`: a valid signature proves who sent the IPN, not that the payment succeeded.
 
 ```typescript
 import { handleIpnRequest } from 'simplepay-js-sdk'
@@ -157,6 +157,12 @@ const handleIpn = async (request: Request) => {
     merchantKey
   )
 
+  // a valid signature is not a payment: only FINISHED means paid
+  const ipn = JSON.parse(ipnBody) as { orderRef: string, transactionId: number, status: string }
+  if (ipn.status === 'FINISHED') {
+    await markOrderPaid(ipn.orderRef, ipn.transactionId) // your function, make it idempotent
+  }
+
   // CRITICAL: Send responseBody exactly as returned - do NOT modify it
   return new Response(responseBody, {
     status: 200,
@@ -169,6 +175,8 @@ const handleIpn = async (request: Request) => {
 ```
 
 **Critical IPN rules:**
+- Fulfil the order only when `status === 'FINISHED'`; `handleIpnRequest` checks the signature, not the status. Other values: `AUTHORIZED`, `NOTAUTHORIZED`, `CANCELLED`, `TIMEOUT`, `REVERSED`
+- Make the fulfilment idempotent: SimplePay may send the same IPN more than once
 - Always read the request body as raw text with `.text()`, never `.json()`
 - Never re-format, pretty-print, or re-stringify the response body
 - Any modification to `responseBody` invalidates the signature
@@ -394,12 +402,13 @@ const processTokenPayment = async () => {
 
 ### Step 3: Cancel a Registered Card
 
-Allow customers to remove their registered card:
+Allow customers to remove their registered card. `cancelCard` does not know who the customer is: use the card ID stored for the logged-in customer, never one taken from the request without an ownership check.
 
 ```typescript
 import { cancelCard } from 'simplepay-js-sdk'
 
-const handleCardCancellation = async (cardId: string) => {
+const handleCardCancellation = async (customerId: string) => { // from the session
+  const cardId = await getCardIdOfCustomer(customerId) // your function
   try {
     const response = await cancelCard(cardId)
     if (response.status === 'DISABLED') {
@@ -529,11 +538,15 @@ const dateStr = toISO8601DateString(new Date())
 5. **Set `SIMPLEPAY_PRODUCTION=true`** only in production - Use sandbox for development and testing
 6. **Disable logging in production** - Never set `SIMPLEPAY_LOGGER=true` in production environments
 7. **Use unique `orderRef` values** - Prevent duplicate payment processing
+8. **Never take the amount from the client** - Accept only an order ID, check that the order belongs to the caller, and load `total`, `items` and `currency` from the stored order
+9. **Fulfil only on `FINISHED`** - Check the IPN's `status` after the signature, and handle repeated IPNs idempotently
 
 ## Common Mistakes to Avoid
 
 - **Parsing IPN body as JSON before passing to `handleIpnRequest`** - Always use `.text()` to get the raw string
 - **Modifying `responseBody` from `handleIpnRequest`** - Any change invalidates the HMAC signature
+- **Treating every valid IPN as a payment** - Only `status === 'FINISHED'` means paid
+- **Charging the `total` sent by the browser** - The shopper can change it; use the stored order
 - **Forgetting the `Signature` header in IPN response** - SimplePay requires it
 - **Using `CARD` method for WIRE payments** - Ensure `method` matches the payment type
 - **Not saving recurring tokens** - Tokens from `startRecurringPayment` must be persisted
@@ -549,13 +562,15 @@ import { startPayment, getPaymentResponse, handleIpnRequest } from 'simplepay-js
 
 const app = express()
 
-app.post('/api/payment/start', async (req, res) => {
+app.post('/api/payment/start', express.json(), async (req, res) => {
   try {
+    // your function: loads the stored order and checks that it belongs to the caller
+    const order = await getOrderOfCaller(req, req.body.orderId)
     const response = await startPayment({
-      orderRef: req.body.orderRef,
-      total: req.body.total,
-      customerEmail: req.body.email,
-      invoice: req.body.invoice,
+      orderRef: order.ref,
+      total: order.total, // from the stored order, never from the request
+      customerEmail: order.email,
+      invoice: order.invoice,
     })
     res.json({ paymentUrl: response.paymentUrl })
   } catch (error) {
@@ -570,10 +585,20 @@ app.get('/api/payment/callback', (req, res) => {
   res.redirect(`/payment/${result.event.toLowerCase()}`)
 })
 
-app.post('/api/payment/ipn', express.text({ type: '*/*' }), (req, res) => {
+app.post('/api/payment/ipn', express.text({ type: '*/*' }), async (req, res) => {
   const signature = req.get('Signature') ?? ''
-  const { responseBody, signature: respSignature } = handleIpnRequest(req.body, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
-  res.set('Signature', respSignature).type('json').send(responseBody)
+  let result
+  try {
+    result = handleIpnRequest(req.body, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
+  } catch {
+    res.status(400).send('Invalid signature') // do not touch the order
+    return
+  }
+  const ipn = JSON.parse(req.body) as { orderRef: string, transactionId: number, status: string }
+  if (ipn.status === 'FINISHED') {
+    await markOrderPaid(ipn.orderRef, ipn.transactionId) // make it idempotent
+  }
+  res.set('Signature', result.signature).type('json').send(result.responseBody)
 })
 ```
 
@@ -585,13 +610,15 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // app/api/payment/start/route.ts
 export const POST = async (request: NextRequest) => {
-  const body = await request.json()
+  const { orderId } = await request.json()
   try {
+    // your function: loads the stored order and checks that it belongs to the caller
+    const order = await getOrderOfCaller(request, orderId)
     const response = await startPayment({
-      orderRef: body.orderRef,
-      total: body.total,
-      customerEmail: body.email,
-      invoice: body.invoice,
+      orderRef: order.ref,
+      total: order.total, // from the stored order, never from the request
+      customerEmail: order.email,
+      invoice: order.invoice,
     })
     return NextResponse.json({ paymentUrl: response.paymentUrl })
   } catch (error) {
@@ -603,10 +630,19 @@ export const POST = async (request: NextRequest) => {
 export const POST = async (request: NextRequest) => {
   const ipnBody = await request.text()
   const signature = request.headers.get('Signature') ?? ''
-  const { responseBody, signature: respSignature } = handleIpnRequest(ipnBody, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
-  return new Response(responseBody, {
+  let result
+  try {
+    result = handleIpnRequest(ipnBody, signature, process.env.SIMPLEPAY_MERCHANT_KEY_HUF!)
+  } catch {
+    return new Response('Invalid signature', { status: 400 }) // do not touch the order
+  }
+  const ipn = JSON.parse(ipnBody) as { orderRef: string, transactionId: number, status: string }
+  if (ipn.status === 'FINISHED') {
+    await markOrderPaid(ipn.orderRef, ipn.transactionId) // make it idempotent
+  }
+  return new Response(result.responseBody, {
     status: 200,
-    headers: { 'Content-Type': 'application/json', 'Signature': respSignature },
+    headers: { 'Content-Type': 'application/json', 'Signature': result.signature },
   })
 }
 ```

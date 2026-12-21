@@ -268,6 +268,12 @@ export const getPaymentResponse = (r: string, signature: string) => {
  * const incomingSignature = request.headers.get('Signature')
  * const { responseBody, signature } = handleIpnRequest(ipnBody, incomingSignature, MERCHANT_KEY)
  * 
+ * // A valid signature is not a payment: only status FINISHED means paid
+ * const ipn = JSON.parse(ipnBody)
+ * if (ipn.status === 'FINISHED') {
+ *   await markOrderPaid(ipn.orderRef, ipn.transactionId) // your function, make it idempotent
+ * }
+ * 
  * // Send response with HTTP 200 status
  * // CRITICAL: Send responseBody exactly as returned, do not modify it!
  * return new Response(responseBody, {

@@ -56,6 +56,10 @@ const { responseBody, signature } = handleIpnRequest(
   request.headers.get('Signature') ?? '',
   process.env.SIMPLEPAY_MERCHANT_KEY_HUF!,
 )
+const ipn = JSON.parse(ipnBody)
+if (ipn.status === 'FINISHED') { // only FINISHED means paid
+  await markOrderPaid(ipn.orderRef, ipn.transactionId) // make it idempotent
+}
 return new Response(responseBody, {
   status: 200,
   headers: { 'Content-Type': 'application/json', 'Signature': signature },
